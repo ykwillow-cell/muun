@@ -112,9 +112,33 @@ export function getPositiveIntEnv(name, defaultValue) {
 export const SEO_LIMITS = {
   // 꿈해몽 콘텐츠가 1,000개를 초과하므로 사이트맵과 프리렌더에서 전체 발행 콘텐츠를 다룹니다.
   dreams: getPositiveIntEnv('SEO_DREAM_LIMIT', 2000),
-  dictionary: getPositiveIntEnv('SEO_DICTIONARY_LIMIT', 1000),
+  // 발행된 사전 항목(2026-08 기준 1,761개)이 모두 상세 페이지로 만들어지도록 넉넉히 잡습니다.
+  // 한도를 넘어 잘린 항목은 예전에 홈 화면으로 보여 검색엔진이 중복 페이지로 분류했습니다.
+  dictionary: getPositiveIntEnv('SEO_DICTIONARY_LIMIT', 5000),
   columns: getPositiveIntEnv('SEO_COLUMN_LIMIT', 500),
 };
+
+// 과거 Google 검색 클릭이 확인됐지만 최신 N개 제한 때문에 빠진 발행 꿈해몽.
+// 기존 2,000개를 대체하지 않고 소수의 원래 URL만 추가해 네이버 노출을 보존합니다.
+export const PRIORITY_DREAM_SLUGS = [
+  'fighting-with-celebrity-dream',
+  'celebrity-insult-spitting-dream',
+  'money-falling-from-sky-dream',
+  'celebrity-saving-me-dream',
+  'digging-wild-ginseng-dream',
+  'receiving-golden-key-dream',
+  // vercel.json에 등록된 과거 한글 URL의 목적지도 404가 되지 않게 유지합니다.
+  'falling-into-water-dream',
+  'teeth-falling-out-dream',
+  'sharing-umbrella-with-crush-dream',
+  'flying-in-airplane-dream',
+  'starry-night-sky-dream',
+  'celebrity-breakup-dream-meaning',
+  'deceased-ancestor-smiling-dream',
+  'royal-dance-performance-dream',
+  'white-snow-falling-dream-meaning',
+  'hair-loss-bald-dream-meaning',
+];
 
 // Client bundle bloat을 막기 위해 목록/관련글용 snapshot은 별도 limit을 사용합니다.
 // 상세 SEO HTML과 hydration fallback은 CDN 정적 자산을 사용하며, 이 스냅샷은 목록/관련글에만 사용합니다.
@@ -207,6 +231,20 @@ function sortByPublishedDesc(rows) {
   });
 }
 
+export function selectPriorityDreamRows(rows, limit = SEO_LIMITS.dreams) {
+  const published = rows.filter((row) => row.published !== false);
+  const latest = sortByPublishedDesc(published).slice(0, limit);
+  const included = new Set(latest.map((row) => row.slug));
+  const bySlug = new Map(published.map((row) => [row.slug, row]));
+  for (const slug of PRIORITY_DREAM_SLUGS) {
+    if (!included.has(slug) && bySlug.has(slug)) {
+      latest.push(bySlug.get(slug));
+      included.add(slug);
+    }
+  }
+  return latest.map(normalizeDreamMeta);
+}
+
 function normalizeDreamMeta(row) {
   const seoData = row && typeof row.seo_data === 'object' && row.seo_data ? row.seo_data : {};
   return {
@@ -224,11 +262,39 @@ function normalizeDictionaryMeta(row) {
   };
 }
 
+// 같은 본문으로 두 번 발행된 칼럼(예: slug와 slug-v2)은 먼저 발행된 글 하나만 남깁니다.
+// 나중 글의 주소는 vercel-output.mjs가 원래 글로 301 리다이렉트합니다.
+// (2026-08 백업 기준 10쌍. 네이버가 '동일 제목·설명'으로 분류했습니다.)
+function normalizeColumnBody(value) {
+  return String(value || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+export function splitDuplicateColumns(rows) {
+  const ordered = [...rows].sort((a, b) => toTime(a.published_at || a.created_at) - toTime(b.published_at || b.created_at));
+  const originals = new Map();
+  const duplicates = [];
+  const duplicateIds = new Set();
+  for (const row of ordered) {
+    const body = normalizeColumnBody(row.content);
+    if (body.length < 200) continue;
+    const original = originals.get(body);
+    if (original) {
+      duplicates.push({ duplicate: row, original });
+      duplicateIds.add(row.id);
+    } else {
+      originals.set(body, row);
+    }
+  }
+  return { rows: rows.filter((row) => !duplicateIds.has(row.id)), duplicates };
+}
+
 export async function loadColumnsDataset({ limit = SEO_LIMITS.columns } = {}) {
   const snapshot = readBuildSnapshotTable('columns');
   if (snapshot) {
+    const { rows, duplicates } = splitDuplicateColumns(snapshot.rows.filter((row) => row.published !== false));
     return {
-      rows: sortByPublishedDesc(snapshot.rows.filter((row) => row.published !== false)).slice(0, limit),
+      rows: sortByPublishedDesc(rows).slice(0, limit),
+      duplicates,
       source: snapshot.source,
     };
   }
@@ -240,9 +306,11 @@ export async function loadColumnsDataset({ limit = SEO_LIMITS.columns } = {}) {
       order: ['published_at.desc.nullslast'],
       limit,
     });
+    const { rows, duplicates } = splitDuplicateColumns(result.rows);
 
     return {
-      rows: sortByPublishedDesc(result.rows),
+      rows: sortByPublishedDesc(rows),
+      duplicates,
       source: result.source,
     };
   } catch (error) {
@@ -250,8 +318,10 @@ export async function loadColumnsDataset({ limit = SEO_LIMITS.columns } = {}) {
       throw new Error(`columns Supabase fetch failed and strict fallback is enabled: ${error instanceof Error ? error.message : String(error)}`);
     }
     const backup = readBackupTable('columns');
+    const { rows, duplicates } = splitDuplicateColumns(backup.rows.filter((row) => row.published !== false));
     return {
-      rows: sortByPublishedDesc(backup.rows.filter((row) => row.published !== false)).slice(0, limit),
+      rows: sortByPublishedDesc(rows).slice(0, limit),
+      duplicates,
       source: backup.source,
       fallbackReason: error instanceof Error ? error.message : String(error),
     };
@@ -262,7 +332,7 @@ export async function loadDreamsDataset({ limit = SEO_LIMITS.dreams } = {}) {
   const snapshot = readBuildSnapshotTable('dreams');
   if (snapshot) {
     return {
-      rows: sortByPublishedDesc(snapshot.rows.filter((row) => row.published !== false)).slice(0, limit).map(normalizeDreamMeta),
+      rows: selectPriorityDreamRows(snapshot.rows, limit),
       source: snapshot.source,
     };
   }
@@ -277,8 +347,16 @@ export async function loadDreamsDataset({ limit = SEO_LIMITS.dreams } = {}) {
       limit,
     });
 
+    const selectedSlugs = new Set(result.rows.map((row) => row.slug));
+    const missing = PRIORITY_DREAM_SLUGS.filter((slug) => !selectedSlugs.has(slug));
+    const priority = missing.length ? await fetchRestTable('dreams', {
+      select: 'id,keyword,slug,interpretation,traditional_meaning,psychological_meaning,category,grade,score,published_at,created_at,updated_at,published,seo_data',
+      filters: [{ field: 'published', value: true }, { field: 'slug', op: 'in', value: `(${missing.join(',')})` }],
+      order: ['id.asc'],
+      limit: missing.length,
+    }) : { rows: [] };
     return {
-      rows: sortByPublishedDesc(result.rows).map(normalizeDreamMeta),
+      rows: selectPriorityDreamRows([...result.rows, ...priority.rows], limit),
       source: result.source,
     };
   } catch (error) {
@@ -287,7 +365,7 @@ export async function loadDreamsDataset({ limit = SEO_LIMITS.dreams } = {}) {
     }
     const backup = readBackupTable('dreams');
     return {
-      rows: sortByPublishedDesc(backup.rows.filter((row) => row.published !== false)).slice(0, limit).map(normalizeDreamMeta),
+      rows: selectPriorityDreamRows(backup.rows, limit),
       source: backup.source,
       fallbackReason: error instanceof Error ? error.message : String(error),
     };
