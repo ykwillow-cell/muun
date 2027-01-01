@@ -1,4 +1,5 @@
 import { SajuResult, HeavenlyStem, EarthlyBranch, FiveElement, STEM_ELEMENTS, BRANCH_ELEMENTS } from "./saju";
+import { CURRENT_FORTUNE_YEAR, getYearSummaryParagraphs } from "./yearly-fortune-data";
 
 // 일간(Day Master) 기반 성격 및 기본 운세 템플릿
 // 톤앤매너: 30년 경력 역술인이 중학생에게 설명하듯, 친근하고 비유적인 표현 사용
@@ -276,35 +277,6 @@ const CAREER_TEMPLATES: Record<FiveElement, string[]> = {
   ]
 };
 
-// 2026년 운세 템플릿 — 친근한 톤앤매너
-const YEARLY_2026_TEMPLATES: Record<FiveElement, string[]> = {
-  '木': [
-    '2026년 병오년(丙午年)은 붉은 말의 해로, 화(火)의 기운이 강하게 흐르는 해예요. 목(木)인 당신에게 이 해는 "목생화(木生火)", 즉 나무가 불을 키워주는 원리가 작용해서, 당신의 기운이 세상에 빛을 발하는 시기랍니다!',
-    '올해는 그동안 준비해온 것들이 드디어 결실을 맺는 해예요. 당신의 아이디어와 노력이 인정받고, 새로운 기회가 찾아올 거예요. 특히 상반기에 중요한 전환점이 있을 수 있으니, 미리미리 준비해두세요.',
-    '다만 화(火)의 기운이 강해서 에너지 소모가 클 수 있어요. 열정을 쏟되 번아웃은 조심하고, 건강 관리에 꼭 신경 써주세요. 충분한 휴식이 올해의 핵심 과제랍니다.'
-  ],
-  '火': [
-    '2026년 병오년은 당신과 같은 화(火)의 기운이 넘치는 해예요! "비겁(比劫)"의 해로, 나와 같은 기운이 강해지는 시기랍니다. 경쟁이 치열해지지만, 동시에 같은 뜻을 가진 동료와의 협력에서 큰 시너지를 낼 수 있어요.',
-    '올해는 당신의 존재감이 더욱 빛나는 해예요. 리더십을 발휘할 기회가 많아지고, 대중적 인기나 명예가 상승해요. 하지만 너무 앞서 나가려 하면 마찰이 생길 수 있으니, 조화를 중시하는 것이 중요하답니다.',
-    '건강 면에서는 "과열"에 주의해야 해요. 심장과 혈압 관리에 신경 쓰고, 스트레스를 적절히 해소해주세요. 수영이나 명상처럼 마음을 식혀주는 취미 활동이 큰 도움이 될 거예요.'
-  ],
-  '土': [
-    '2026년 병오년은 "화생토(火生土)"의 원리로, 토(土)인 당신에게 기운을 북돋아주는 아주 좋은 해예요! 외부로부터 지원과 도움이 들어오며, 안정적인 성장이 기대되는 시기랍니다.',
-    '올해는 기반을 다지고 확장하기 딱 좋은 해예요. 부동산이나 실물 자산에서 좋은 기회가 있을 수 있고, 인간관계에서도 든든한 지원군을 얻게 될 거예요.',
-    '다만 화(火)의 기운이 강해서 조급해질 수 있어요. 당신의 가장 큰 장점인 신중함을 유지하면서, "천천히, 하지만 확실하게" 나아가면 좋은 결과를 얻을 수 있답니다.'
-  ],
-  '金': [
-    '2026년 병오년은 "화극금(火克金)"의 원리로, 금(金)인 당신에게 도전적인 해가 될 수 있어요. 외부의 압박이나 경쟁이 심해질 수 있지만, 걱정하지 마세요! 쇠가 불에 단련되면 더 강한 강철이 되듯이, 올해의 시련은 당신을 더욱 단단하게 만들어줄 거예요.',
-    '올해는 인내와 지혜가 필요한 해예요. 정면 돌파보다는 우회 전략이 효과적이며, 불필요한 충돌은 피하는 것이 좋아요. 내실을 다지고 실력을 쌓는 데 집중하세요.',
-    '건강 면에서는 호흡기와 피부에 주의하고, 스트레스 관리가 중요해요. 명상이나 호흡 운동이 도움이 되며, 어려운 시기일수록 냉정함을 유지하면 반드시 좋은 결과가 찾아올 거예요.'
-  ],
-  '水': [
-    '2026년 병오년은 "수극화(水克火)"의 원리로, 수(水)인 당신이 화(火)의 기운을 제어하는 위치에 있는 해예요. 당신의 지혜와 통찰력이 빛을 발하며, 중요한 역할을 맡게 될 거예요!',
-    '올해는 당신의 판단력이 특히 중요해지는 해예요. 주변에서 조언을 구하는 사람이 많아지고, 당신의 의견이 큰 영향력을 갖게 돼요. 책임감을 가지고 신중하게 행동하면 좋은 결과가 따라올 거예요.',
-    '다만 화(火)의 기운과 대립하면서 에너지 소모가 클 수 있어요. 충분한 휴식과 재충전이 필요하며, 무리한 일정은 피해주세요. 물이 불을 끄듯, 당신의 차분함이 주변을 안정시키는 힘이 된답니다.'
-  ]
-};
-
 // 운세 생성 함수
 export interface FortuneResult {
   title: string;
@@ -396,13 +368,12 @@ export function generateCareerFortune(saju: SajuResult): FortuneResult {
   };
 }
 
-export function generateYearly2026Fortune(saju: SajuResult): FortuneResult {
-  const element = getDayMasterElement(saju);
-  const templates = YEARLY_2026_TEMPLATES[element];
-  const content = templates.join('\n\n');
-  
+export function generateYearlySummaryFortune(saju: SajuResult): FortuneResult {
+  // 연도별 문구는 yearly-fortune-data.ts에서 관리합니다.
+  const content = getYearSummaryParagraphs(saju.dayPillar.stem).join('\n\n');
+
   return {
-    title: '2026년 병오년 총운',
+    title: `${CURRENT_FORTUNE_YEAR.label} 총운`,
     content
   };
 }
@@ -433,7 +404,7 @@ export function generateYearlyFortune(saju: SajuResult): {
   career: FortuneResult;
 } {
   return {
-    general: generateYearly2026Fortune(saju),
+    general: generateYearlySummaryFortune(saju),
     wealth: generateWealthFortune(saju),
     career: generateCareerFortune(saju)
   };

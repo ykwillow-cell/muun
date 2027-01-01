@@ -24,6 +24,7 @@ import FortuneShareCard from "@/components/FortuneShareCard";
 import { trackEvent, trackCustomEvent } from "@/lib/ga4";
 import { YearlyFortuneSchema } from "@/components/YearlyFortuneSchema";
 import { generateYearlyFortune } from "@/lib/fortune-templates";
+import { FORTUNE_YEAR_TEXT, FORTUNE_YEAR_GANJI_TEXT, getMonthlyTheme } from "@/lib/yearly-fortune-data";
 import {
   STEM_READINGS,
   BRANCH_READINGS,
@@ -37,39 +38,17 @@ import {
   getElementRelation,
 } from "@/lib/saju-reading";
 
-// 2026년 신년운세 생성기 반환 타입
+// 신년운세 생성기 반환 타입
 // 스키마와 화면 상태가 동일한 데이터 모델을 사용하도록 고정한다.
 type YearlyFortuneResult = ReturnType<typeof generateYearlyFortune>;
 
-// 2026년 월별 운세 생성 함수
+// 월별 운세 생성 함수 (연도별 문구는 yearly-fortune-data.ts에서 관리)
 function generateMonthlyFortune(saju: SajuResult): { month: number; title: string; content: string; score: number; color: string }[] {
-  const dayElement = STEM_ELEMENTS[saju.dayPillar.stem];
+  const themes = getMonthlyTheme(saju.dayPillar.stem);
   const months = [];
-  
-  const monthlyThemes: Record<string, { themes: string[]; scores: number[] }> = {
-    '木': { 
-      themes: [
-        '새해 첫 달, 목생화(木生火)의 기운으로 새로운 계획을 세우기 좋은 시기입니다. 올해의 큰 그림을 그려보세요.',
-        '봄의 기운이 시작되며 당신의 에너지가 상승합니다. 새로운 프로젝트나 학습을 시작하기에 최적의 시기입니다.',
-        '목(木)의 기운이 가장 강한 달입니다. 성장과 발전의 기회가 찾아오니 적극적으로 움직이세요.',
-        '봄의 절정기로, 그동안 준비한 것들이 싹을 틔우기 시작합니다. 인간관계에서도 좋은 소식이 있을 수 있습니다.',
-        '화(火)의 기운이 강해지면서 당신의 노력이 빛을 발합니다. 사회적 인정을 받을 수 있는 기회가 옵니다.',
-        '상반기를 마무리하며 중간 점검이 필요한 시기입니다. 지나친 욕심은 버리고 현재에 집중하세요.',
-        '하반기의 시작으로, 새로운 방향 전환이 가능한 달입니다. 건강 관리에 특히 신경 쓰세요.',
-        '금(金)의 기운이 강해져 결단이 필요한 상황이 올 수 있습니다. 신중하되 과감하게 행동하세요.',
-        '가을의 수확기로, 상반기의 노력이 결실을 맺기 시작합니다. 재물운이 상승하는 시기입니다.',
-        '변화의 기운이 강한 달입니다. 새로운 기회가 찾아오지만, 신중한 판단이 필요합니다.',
-        '수(水)의 기운이 강해지며 내면의 성찰이 필요한 시기입니다. 내년을 위한 준비를 시작하세요.',
-        '한 해를 마무리하며 감사하는 마음을 가지세요. 가족과의 시간이 행운을 가져다줍니다.'
-      ],
-      scores: [75, 82, 90, 85, 88, 72, 78, 70, 85, 76, 73, 80]
-    },
-  };
+  const colors = ['from-red-500', 'from-orange-500', 'from-yellow-500', 'from-green-500', 'from-blue-500', 'from-indigo-500'];
 
-  const themes = monthlyThemes[dayElement] || monthlyThemes['木'];
-  
   for (let i = 0; i < 12; i++) {
-    const colors = ['from-red-500', 'from-orange-500', 'from-yellow-500', 'from-green-500', 'from-blue-500', 'from-indigo-500'];
     months.push({
       month: i + 1,
       title: `${i + 1}월`,
@@ -78,7 +57,7 @@ function generateMonthlyFortune(saju: SajuResult): { month: number; title: strin
       color: colors[i % colors.length],
     });
   }
-  
+
   return months;
 }
 
@@ -187,8 +166,8 @@ export default function YearlyFortuneDetail() {
   return (
     <div className="mu-subpage-screen min-h-screen bg-background text-foreground pb-16 relative antialiased">
       <Helmet>
-        <title>{birthDateStr ? `${birthDateStr.split('-')[0]}년생 2026년 신년운세 - 무운` : '2026년 신년운세 결과 - 무운'}</title>
-        <meta name="description" content={birthDateStr ? `${birthDateStr.split('-')[0]}년생의 2026년 병오년 신년운세 분석 결과입니다. 월별 운세, 재물운, 직업운, 애정운을 확인하세요.` : '2026년 신년운세 분석 결과입니다.'} />
+        <title>{birthDateStr ? `${birthDateStr.split('-')[0]}년생 ${FORTUNE_YEAR_TEXT} 신년운세 | 무운사주` : `${FORTUNE_YEAR_TEXT} 신년운세 결과 | 무운사주`}</title>
+        <meta name="description" content={birthDateStr ? `${birthDateStr.split('-')[0]}년생의 ${FORTUNE_YEAR_GANJI_TEXT} 신년운세 분석 결과입니다. 월별 운세, 재물운, 직업운, 애정운을 확인하세요.` : `${FORTUNE_YEAR_TEXT} 신년운세 분석 결과입니다.`} />
         <link rel="canonical" href="https://muunsaju.com/yearly-fortune" />
         <meta name="robots" content="noindex, follow" />
       </Helmet>
@@ -206,7 +185,7 @@ export default function YearlyFortuneDetail() {
         {/* 제목 */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
           <h1 className="text-4xl font-bold mb-2">
-            2026년 올해운세 결과
+            {FORTUNE_YEAR_TEXT} 신년운세 결과
           </h1>
           <p className="text-lg text-muted-foreground">
             {zodiacAnimal}띠 · {elementKorean}의 기운
@@ -230,7 +209,7 @@ export default function YearlyFortuneDetail() {
         <Card className="mt-8">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              📅 2026년 월별 운세
+              📅 {FORTUNE_YEAR_TEXT} 월별 운세
             </CardTitle>
           </CardHeader>
           <CardContent>

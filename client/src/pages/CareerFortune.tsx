@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { FORTUNE_YEAR_TEXT } from "@/lib/yearly-fortune-data";
 import { useCanonical } from '@/lib/use-canonical';
 import { Helmet } from 'react-helmet-async';
 import { useForm } from 'react-hook-form';
@@ -334,11 +335,11 @@ export default function CareerFortune() {
       <>
         <Helmet>
           <title>취업·이직운 - 사주로 보는 직업운과 이직 적기 | 무운 (MuUn)</title>
-          <meta name="description" content="사주팔자로 보는 2026년 취업·이직운. 지금 움직여도 될까요? 이직 적기·주의 시기·잘 맞는 직종까지 무료로 확인하세요." />
+          <meta name="description" content={`사주팔자로 보는 ${FORTUNE_YEAR_TEXT} 취업·이직운. 지금 움직여도 될까요? 이직 적기·주의 시기·잘 맞는 직종까지 무료로 확인하세요.`} />
           <meta name="keywords" content="취업운, 이직운, 직업운, 사주 이직, 취업 사주, 이직 적기, 무운" />
           <link rel="canonical" href="https://muunsaju.com/career-fortune" />
           <meta property="og:title" content="취업·이직운 - 사주로 보는 직업운과 이직 적기 | 무운 (MuUn)" />
-          <meta property="og:description" content="사주팔자로 보는 2026년 취업·이직운. 이직 적기·주의 시기·잘 맞는 직종까지 무료로 확인하세요." />
+          <meta property="og:description" content={`사주팔자로 보는 ${FORTUNE_YEAR_TEXT} 취업·이직운. 이직 적기·주의 시기·잘 맞는 직종까지 무료로 확인하세요.`} />
           <meta property="og:image" content="https://muunsaju.com/images/horse_mascot.png" />
           <meta property="og:type" content="website" />
           <script type="application/ld+json">

@@ -72,7 +72,9 @@ async function main() {
       fortune_dictionary: dictionary.source,
     },
     tables: {
-      columns: { rows: columns.rows },
+      // 중복 칼럼도 함께 저장해야 이후 단계(vercel-output)가 원래 글로 가는 301을 만들 수 있습니다.
+      // 목록·사이트맵 단계는 스냅샷을 읽을 때 중복을 다시 걸러냅니다.
+      columns: { rows: [...columns.rows, ...columns.duplicates.map(({ duplicate }) => duplicate)] },
       dreams: { rows: dreams.rows },
       fortune_dictionary: { rows: dictionary.rows },
     },

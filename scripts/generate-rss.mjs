@@ -21,21 +21,37 @@ function escapeXml(str) {
     .replace(/'/g, '&apos;');
 }
 
+// CDATA 안에서는 XML 이스케이프가 필요 없습니다. CDATA를 닫는 ']]>'만 나눠 줍니다.
+function cdata(str) {
+  return `<![CDATA[${String(str || '').replace(/]]>/g, ']]]]><![CDATA[>')}]]>`;
+}
+
+const GUIDE_HEX_SUFFIX_PATTERN = /-[0-9a-f]{8}$/i;
+
+// 칼럼 정식 주소는 'slug-id앞8자리' 형식입니다(prerender.mjs resolveGuideSlug와 같은 규칙).
+// 예전에는 suffix 없는 주소를 넣어 RSS의 칼럼 링크가 모두 301 리다이렉트였습니다.
+function resolveGuideSlug(column) {
+  const slug = String(column.slug || column.id || '').trim().toLowerCase();
+  if (GUIDE_HEX_SUFFIX_PATTERN.test(slug)) return slug;
+  const idShort = String(column.id || '').toLowerCase().match(/^([0-9a-f]{8})/)?.[1];
+  return idShort ? `${slug}-${idShort}` : slug;
+}
+
 function toUtcString(value) {
   const date = new Date(value || Date.now());
   return Number.isNaN(date.getTime()) ? new Date().toUTCString() : date.toUTCString();
 }
 
 function generateColumnItem(column) {
-  const link = `${BASE_URL}/guide/${column.slug || column.id}`;
+  const link = `${BASE_URL}/guide/${resolveGuideSlug(column)}`;
   const description = column.description || '운세 칼럼';
-  return `  <item>\n    <title><![CDATA[${escapeXml(column.title)}]]></title>\n    <link>${link}</link>\n    <guid isPermaLink="true">${link}</guid>\n    <pubDate>${toUtcString(column.published_at || column.created_at)}</pubDate>\n    <description><![CDATA[${escapeXml(description)}]]></description>\n    <author>${escapeXml(column.author || '무운 역술팀')}</author>\n    <category>칼럼</category>\n  </item>\n`;
+  return `  <item>\n    <title>${cdata(column.title)}</title>\n    <link>${link}</link>\n    <guid isPermaLink="true">${link}</guid>\n    <pubDate>${toUtcString(column.published_at || column.created_at)}</pubDate>\n    <description>${cdata(description)}</description>\n    <author>${escapeXml(column.author || '무운 역술팀')}</author>\n    <category>칼럼</category>\n  </item>\n`;
 }
 
 function generateDreamItem(dream) {
   const link = `${BASE_URL}/dream/${dream.slug}`;
   const description = dream.meta_description || dream.interpretation || dream.keyword || '꿈해몽';
-  return `  <item>\n    <title><![CDATA[${escapeXml(dream.keyword)}의 꿈해몽]]></title>\n    <link>${link}</link>\n    <guid isPermaLink="true">${link}</guid>\n    <pubDate>${toUtcString(dream.published_at || dream.created_at)}</pubDate>\n    <description><![CDATA[${escapeXml(description)}]]></description>\n    <category>꿈해몽</category>\n  </item>\n`;
+  return `  <item>\n    <title>${cdata(`${dream.keyword}의 꿈해몽`)}</title>\n    <link>${link}</link>\n    <guid isPermaLink="true">${link}</guid>\n    <pubDate>${toUtcString(dream.published_at || dream.created_at)}</pubDate>\n    <description>${cdata(description)}</description>\n    <category>꿈해몽</category>\n  </item>\n`;
 }
 
 function generateRssFeed(columns, dreams) {
@@ -51,7 +67,7 @@ function generateRssFeed(columns, dreams) {
     })),
   ].sort((a, b) => b.date.getTime() - a.date.getTime());
 
-  let rss = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">\n  <channel>\n    <title><![CDATA[${SITE_TITLE}]]></title>\n    <link>${BASE_URL}</link>\n    <description><![CDATA[${SITE_DESCRIPTION}]]></description>\n    <language>${SITE_LANGUAGE}</language>\n    <lastBuildDate>${now}</lastBuildDate>\n    <ttl>1440</ttl>\n    <image>\n      <url>${BASE_URL}/images/horse_mascot.png</url>\n      <title><![CDATA[${SITE_TITLE}]]></title>\n      <link>${BASE_URL}</link>\n    </image>\n`;
+  let rss = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">\n  <channel>\n    <title><![CDATA[${SITE_TITLE}]]></title>\n    <link>${BASE_URL}</link>\n    <description><![CDATA[${SITE_DESCRIPTION}]]></description>\n    <language>${SITE_LANGUAGE}</language>\n    <lastBuildDate>${now}</lastBuildDate>\n    <ttl>1440</ttl>\n    <image>\n      <url>${BASE_URL}/images/og-image.png</url>\n      <title><![CDATA[${SITE_TITLE}]]></title>\n      <link>${BASE_URL}</link>\n    </image>\n`;
 
   for (const item of allItems) {
     rss += item.xml;

@@ -1,4 +1,5 @@
 import { Helmet } from "react-helmet-async";
+import { FORTUNE_YEAR_TEXT } from "@/lib/yearly-fortune-data";
 
 interface OrganizationSchemaProps {
   name?: string;
@@ -220,7 +221,7 @@ export function WebApplicationSchema() {
     },
     featureList: [
       "무료 사주풀이",
-      "2026년 신년운세",
+      `${FORTUNE_YEAR_TEXT} 신년운세`,
       "무료 토정비결",
       "무료 궁합",
       "타로",

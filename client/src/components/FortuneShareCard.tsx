@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from "react";
+import { FORTUNE_YEAR_TEXT } from "@/lib/yearly-fortune-data";
 import html2canvas from "html2canvas";
 import { Download, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -200,7 +201,7 @@ function getCardContent(props: FortuneShareCardProps) {
   }
 
   // yearly / lifelong
-  const yearLabel = type === 'yearly' ? '2026년 운세 요약' : '평생 사주 요약';
+  const yearLabel = type === 'yearly' ? `${FORTUNE_YEAR_TEXT} 운세 요약` : '평생 사주 요약';
   return {
     title: yearLabel,
     subtitle: userName,
