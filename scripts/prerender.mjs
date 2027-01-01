@@ -6,6 +6,14 @@ import { loadColumnsDataset, loadDreamsDataset, loadDictionaryDataset, SEO_LIMIT
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const toAbsolute = (p) => path.resolve(__dirname, p);
 const BASE_URL = 'https://muunsaju.com';
+const DEFAULT_OG_IMAGE = `${BASE_URL}/images/og-image.png`;
+const CURRENT_YEAR = new Date().getFullYear();
+
+// 신년운세 기준 연도. client/src/lib/yearly-fortune-data.ts의 데이터 연도와 맞춥니다.
+// (새해 데이터를 추가하면 이 값도 같은 연도로 바꿉니다.)
+const FORTUNE_YEAR = { year: 2027, ganji: '丁未', ganjiKorean: '정미', nickname: '붉은 양의 해' };
+const FORTUNE_YEAR_TEXT = `${FORTUNE_YEAR.year}년`;
+const FORTUNE_YEAR_GANJI_TEXT = `${FORTUNE_YEAR.year}년 ${FORTUNE_YEAR.ganjiKorean}년`;
 
 const STATIC_ROUTES = [
   '/', '/yearly-fortune', '/manselyeok', '/daily-fortune', '/dream', '/lifelong-saju',
@@ -59,10 +67,10 @@ function buildPageShell({ sectionLabel, h1, description, metaLines = [], section
     { href: '/guide', label: '운세 칼럼' }
   ];
   const navHtml = `<nav aria-label="주요 메뉴">${navLinks.map(link => `<a href="${link.href}">${link.label}</a>`).join('')}</nav>`;
-  return `<header>${navHtml}</header><main>${breadcrumbHtml}<article>${sectionLabel ? `<p>${escapeHtml(sectionLabel)}</p>` : ''}<h1>${escapeHtml(h1)}</h1><p>${escapeHtml(description)}</p>${metaHtml}${sectionsHtml}</article>${relatedHtml}</main><footer><nav aria-label="푸터 메뉴"><a href="/about">무운 소개</a><a href="/contact">문의하기</a><a href="/privacy">개인정보처리방침</a><a href="/terms">이용약관</a></nav><p>© 2026 MUUN. All rights reserved.</p></footer>`;
+  return `<header>${navHtml}</header><main>${breadcrumbHtml}<article>${sectionLabel ? `<p>${escapeHtml(sectionLabel)}</p>` : ''}<h1>${escapeHtml(h1)}</h1><p>${escapeHtml(description)}</p>${metaHtml}${sectionsHtml}</article>${relatedHtml}</main><footer><nav aria-label="푸터 메뉴"><a href="/about">무운 소개</a><a href="/contact">문의하기</a><a href="/privacy">개인정보처리방침</a><a href="/terms">이용약관</a></nav><p>© ${CURRENT_YEAR} MUUN. All rights reserved.</p></footer>`;
 }
 
-function makeHead({ title, description, canonicalUrl, keywords = '', ogType = 'article', ogImage = `${BASE_URL}/images/horse_mascot.png`, schema = [], extraMeta = [], robots = 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1' }) {
+function makeHead({ title, description, canonicalUrl, keywords = '', ogType = 'article', ogImage = DEFAULT_OG_IMAGE, schema = [], extraMeta = [], robots = 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1' }) {
   const schemaArray = Array.isArray(schema) ? schema : (schema ? [schema] : []);
   const schemaScripts = schemaArray.filter(Boolean).map((item) => `<script type="application/ld+json">${JSON.stringify(item)}</script>`).join('\n    ');
   return {
@@ -116,25 +124,55 @@ function buildGuidePage(column) {
   };
 }
 
-function dreamSubject(keyword = '') {
-  const subject = String(keyword)
-    .replace(/\s*해몽(?:\s*[:·|-].*)?$/u, '')
+// 꿈 키워드 예: "사자가 소리 없이 움직이는 꿈에 담긴 운의 방향: 직감과 보호운 · 작은 변화를 살피는 풀이"
+// → 주제어 "사자가 소리 없이 움직이는 꿈" + 꼬리말 ["직감과 보호운", "작은 변화를 살피는 풀이"]
+function splitDreamKeyword(keyword = '') {
+  const text = String(keyword).replace(/\s+/g, ' ').trim();
+  const segments = text.split(/\s*[:|]\s*|\s+·\s+|\s+-\s+/u).map((part) => part.trim()).filter(Boolean);
+  const head = (segments[0] || text)
+    .replace(/\s*좋은 꿈일까$/u, '')
+    .replace(/\s*해몽$/u, '')
     .trim();
-  return subject || String(keyword).trim() || '이 꿈';
+  // 주제어 뒤에 붙는 "풀이", "의미", "에 담긴 운의 방향" 같은 템플릿 꼬리는 마지막 "꿈"에서 자릅니다.
+  const lastDream = head.lastIndexOf('꿈');
+  const subject = lastDream >= 2 ? head.slice(0, lastDream + 1) : head;
+  return { subject: subject || text || '이 꿈', tailPhrases: segments.slice(1) };
+}
+
+function dreamSubject(keyword = '') {
+  return splitDreamKeyword(keyword).subject;
 }
 
 function dreamHeading(subject) {
   return /꿈$/u.test(subject) ? `${subject} 해몽` : `${subject} 꿈 해몽`;
 }
 
-function buildDreamDescription(dream, categoryLabel) {
-  const subject = dreamSubject(dream.keyword);
+function buildDreamDescription(dream, categoryLabel, useFullKeyword = false) {
+  const split = splitDreamKeyword(dream.keyword);
+  // 짧게 자른 주제어가 다른 꿈과 겹치면 원래 키워드 전체를 주제어로 씁니다.
+  const subject = useFullKeyword ? String(dream.keyword || '').replace(/\s*해몽(?:\s*[:·|-].*)?$/u, '').trim() || split.subject : split.subject;
+  const tailPhrases = useFullKeyword ? [] : split.tailPhrases;
   const supplied = stripHtml(dream.meta_description || '');
-  const uniqueLead = `${subject}의 의미를 ${categoryLabel} 관점에서 살펴봅니다.`;
+  // 주제어가 같은 꿈이 여러 개라 꼬리말을 함께 넣어 설명문이 겹치지 않게 합니다.
+  const focus = tailPhrases.length ? ` ${tailPhrases.join(', ')}의 관점에서 풀이합니다.` : '';
+  const uniqueLead = `${subject}의 의미를 ${categoryLabel} 관점에서 살펴봅니다.${focus}`;
   const detail = supplied
     ? `${uniqueLead} ${supplied}`
     : `${uniqueLead} 전통적 상징과 심리적 해석, 오늘 확인할 점을 함께 정리했습니다.`;
   return truncate(detail, 160);
+}
+
+function assignDreamDescriptions(dreams) {
+  const labelFor = (dream) => DREAM_CATEGORY_LABELS[dream.category] || '꿈해몽';
+  const short = new Map(dreams.map((dream) => [dream.slug, buildDreamDescription(dream, labelFor(dream))]));
+  const counts = new Map();
+  for (const text of short.values()) counts.set(text, (counts.get(text) || 0) + 1);
+  const descriptions = new Map();
+  for (const dream of dreams) {
+    const text = short.get(dream.slug);
+    descriptions.set(dream.slug, counts.get(text) > 1 ? buildDreamDescription(dream, labelFor(dream), true) : text);
+  }
+  return descriptions;
 }
 
 function buildDreamPsychologyContext(subject) {
@@ -142,14 +180,51 @@ function buildDreamPsychologyContext(subject) {
   return `${subjectWithParticle} 반복되거나 유난히 선명했다면, 꿈을 꾼 당시의 관계·환경·감정을 함께 떠올려 보세요. 아래 해석은 현재의 부담, 기대, 변화를 돌아보는 단서로 활용할 수 있습니다.`;
 }
 
-function buildDreamPage(dream, relatedDreams = []) {
+// 검색 결과에서 잘리지 않도록 "주제어 꿈 해몽 - 첫 꼬리말" 형태의 짧은 제목을 씁니다.
+// 같은 제목이 생기면 꼬리말을 하나 더 붙이고, 그래도 겹치면 원래 키워드를 씁니다.
+function dreamTitleCandidates(dream) {
+  const { subject, tailPhrases } = splitDreamKeyword(dream.keyword);
+  const heading = dreamHeading(subject);
+  const candidates = [tailPhrases[0] ? `${heading} - ${tailPhrases[0]}` : heading];
+  if (tailPhrases[1]) candidates.push(`${heading} - ${tailPhrases[0]} · ${tailPhrases[1]}`);
+  const full = String(dream.keyword || '').replace(/\s+/g, ' ').trim();
+  if (full) candidates.push(/꿈(?:\s*해몽)?$/u.test(full) ? `${full.replace(/\s*해몽$/u, '')} 해몽` : `${full} 꿈 해몽`);
+  return candidates;
+}
+
+function assignDreamTitles(dreams) {
+  const titles = new Map();
+  const used = new Set();
+  let pending = dreams.map((dream) => ({ dream, candidates: dreamTitleCandidates(dream) }));
+  const maxLevel = Math.max(1, ...pending.map((item) => item.candidates.length));
+  for (let level = 0; level < maxLevel && pending.length; level += 1) {
+    const pick = (item) => item.candidates[Math.min(level, item.candidates.length - 1)];
+    const counts = new Map();
+    for (const item of pending) counts.set(pick(item), (counts.get(pick(item)) || 0) + 1);
+    const next = [];
+    for (const item of pending) {
+      const candidate = pick(item);
+      if (counts.get(candidate) === 1 && !used.has(candidate)) {
+        titles.set(item.dream.slug, candidate);
+        used.add(candidate);
+      } else {
+        next.push(item);
+      }
+    }
+    pending = next;
+  }
+  for (const item of pending) titles.set(item.dream.slug, item.candidates[item.candidates.length - 1]);
+  return titles;
+}
+
+function buildDreamPage(dream, relatedDreams = [], titleText = '', descriptionText = '') {
   const categoryLabel = DREAM_CATEGORY_LABELS[dream.category] || '꿈해몽';
   const subject = dreamSubject(dream.keyword);
   const heading = dreamHeading(subject);
-  const title = `${heading} | ${categoryLabel}의 의미와 심리 해석 | 무운사주`;
+  const title = `${titleText || dreamTitleCandidates(dream)[0]} | 무운사주`;
   // DB 실제 필드명: interpretation (content 는 레거시 호환)
   const dreamContent = dream.interpretation || dream.traditional_meaning || dream.psychological_meaning || dream.content || '';
-  const description = buildDreamDescription(dream, categoryLabel);
+  const description = descriptionText || buildDreamDescription(dream, categoryLabel);
   const psychologicalMeaning = stripHtml(dream.psychological_meaning || '');
   const psychologyContext = buildDreamPsychologyContext(subject);
   const contentSections = [
@@ -256,7 +331,7 @@ const CORE_LANDING_CONTENT = {
     description: '두 사람의 생년월일시로 오행 조화, 성향 차이, 연애운과 결혼운의 흐름을 분석하는 무료 사주 궁합 서비스입니다.',
     h1: '무료 사주 궁합',
     intro: '사주 궁합은 두 사람의 타고난 기운이 서로에게 어떤 영향을 주는지 살피는 관계 해석입니다.',
-    sections: [['궁합에서 보는 핵심', ['오행의 균형, 서로에게 필요한 기운, 감정 표현 방식, 갈등이 생기기 쉬운 지점, 장기 관계에서의 안정성을 함께 확인합니다.', '점수보다 중요한 것은 왜 그런 결과가 나왔는지 이해하는 것입니다. 무운은 결과 해석을 통해 관계를 더 잘 조율할 수 있는 방향을 제안합니다.']], ['연애와 결혼에서의 활용', ['연애 궁합은 끌림과 감정 흐름을, 결혼 궁합은 생활 리듬과 현실적인 조화를 더 중요하게 봅니다.', '서로 다른 기운이 반드시 나쁜 것은 아니며, 부족한 부분을 보완하는 관계일 수도 있습니다.']]],
+    sections: [['궁합에서 보는 핵심', ['오행의 균형, 서로에게 필요한 기운, 감정 표현 방식, 갈등이 생기기 쉬운 지점, 장기 관계에서의 안정성을 함께 확인합니다.', '점수보다 중요한 것은 왜 그런 결과가 나왔는지 이해하는 것입니다. 무운은 결과 해석을 통해 관계를 더 잘 조율할 수 있는 방향을 제안합니다.']], ['연애와 결혼에서의 활용', ['연애 궁합은 끌림과 감정 흐름을, 결혼 궁합은 생활 리듬과 현실적인 조화를 더 중요하게 봅니다.', '서로 다른 기운이 반드시 나쁜 것은 아니며, 부족한 부분을 보완하는 관계일 수도 있습니다.']], ['자주 묻는 질문', ['Q. 궁합 점수가 낮으면 헤어져야 하나요? A. 점수는 두 사람의 기운이 얼마나 자연스럽게 어울리는지를 보여 줄 뿐입니다. 어떤 부분에서 부딪히는지 알고 맞춰 가면 관계는 얼마든지 좋아질 수 있습니다.', 'Q. 상대의 태어난 시간을 몰라도 되나요? A. 생년월일만으로도 일주와 오행 균형을 비교할 수 있습니다. 시간을 알면 더 자세한 결과를 볼 수 있습니다.', 'Q. 띠 궁합과 사주 궁합은 무엇이 다른가요? A. 띠 궁합은 태어난 해만 비교하지만, 사주 궁합은 연월일시 여덟 글자의 오행과 일간의 관계까지 함께 봅니다.']]],
     related: [['/hybrid-compatibility','사주 MBTI 궁합'], ['/family-saju','가족사주'], ['/lifelong-saju','평생사주']]
   },
   '/lifelong-saju': {
@@ -264,24 +339,42 @@ const CORE_LANDING_CONTENT = {
     description: '생년월일시를 바탕으로 성격, 재물운, 직업운, 연애운, 건강운, 대운 흐름을 종합적으로 보는 무료 평생사주입니다.',
     h1: '무료 평생사주',
     intro: '평생사주는 한 해 운세보다 더 넓은 관점에서 타고난 성향과 인생의 큰 흐름을 살피는 분석입니다.',
-    sections: [['평생사주에서 확인하는 것', ['나의 기본 성향, 강한 오행과 부족한 오행, 재물과 일의 방향, 관계에서 반복되는 패턴, 인생의 중요한 전환기를 함께 확인합니다.', '결과는 정해진 운명을 단정하는 것이 아니라 나에게 맞는 선택 방향을 찾기 위한 참고 자료로 활용할 수 있습니다.']], ['대운과 세운의 차이', ['대운은 긴 주기로 바뀌는 인생의 큰 흐름이고, 세운은 해마다 달라지는 구체적인 분위기입니다.', '평생사주를 먼저 보면 매년 운세를 해석할 때 기준점이 생깁니다.']]],
-    related: [['/yearly-fortune','2026년 신년운세'], ['/daily-fortune','오늘의 운세'], ['/career-fortune','직업운']]
+    sections: [['평생사주에서 확인하는 것', ['나의 기본 성향, 강한 오행과 부족한 오행, 재물과 일의 방향, 관계에서 반복되는 패턴, 인생의 중요한 전환기를 함께 확인합니다.', '결과는 정해진 운명을 단정하는 것이 아니라 나에게 맞는 선택 방향을 찾기 위한 참고 자료로 활용할 수 있습니다.']], ['대운과 세운의 차이', ['대운은 긴 주기로 바뀌는 인생의 큰 흐름이고, 세운은 해마다 달라지는 구체적인 분위기입니다.', '평생사주를 먼저 보면 매년 운세를 해석할 때 기준점이 생깁니다.']], ['자주 묻는 질문', ['Q. 태어난 시간을 모르면 볼 수 없나요? A. 생년월일만으로도 년주·월주·일주(삼주)를 계산해 기본 성향과 큰 흐름을 볼 수 있습니다. 시간을 알면 말년운과 자녀운처럼 시주가 필요한 부분까지 더 자세히 볼 수 있습니다.', 'Q. 음력 생일로도 볼 수 있나요? A. 음력과 윤달을 선택하면 양력으로 바꿔 정확하게 계산합니다.', 'Q. 입력한 정보는 저장되나요? A. 회원가입 없이 이용하며, 입력한 생년월일은 결과를 보여 주는 데에만 쓰고 서버에 저장하지 않습니다.']]],
+    related: [['/yearly-fortune', `${FORTUNE_YEAR_TEXT} 신년운세`], ['/daily-fortune','오늘의 운세'], ['/career-fortune','직업운']]
   },
   '/daily-fortune': {
     title: '오늘의 운세 무료 확인 - 하루 운세와 조언 | 무운사주',
     description: '오늘의 재물운, 연애운, 일운, 건강운 흐름과 하루를 보내는 데 필요한 조언을 무료로 확인하세요.',
     h1: '오늘의 운세',
     intro: '오늘의 운세는 하루의 기운을 가볍게 확인하고 중요한 선택이나 대화에서 참고할 수 있는 짧은 운세 가이드입니다.',
-    sections: [['오늘 운세에서 보는 항목', ['재물운, 연애운, 일운, 건강운, 주의해야 할 행동과 오늘의 조언을 함께 제공합니다.', '하루 운세는 큰 결정을 대신해 주는 도구가 아니라, 감정과 상황을 차분히 살피는 작은 기준으로 활용하는 것이 좋습니다.']], ['활용 팁', ['중요한 약속이나 업무가 있는 날에는 운세의 좋은 흐름보다 조심해야 할 부분을 먼저 확인해 보세요.', '좋은 운이 들어오는 날에도 무리한 선택보다는 준비된 일에 집중하는 것이 더 좋은 결과로 이어질 수 있습니다.']]],
+    sections: [['오늘 운세에서 보는 항목', ['재물운, 연애운, 일운, 건강운, 주의해야 할 행동과 오늘의 조언을 함께 제공합니다.', '하루 운세는 큰 결정을 대신해 주는 도구가 아니라, 감정과 상황을 차분히 살피는 작은 기준으로 활용하는 것이 좋습니다.']], ['활용 팁', ['중요한 약속이나 업무가 있는 날에는 운세의 좋은 흐름보다 조심해야 할 부분을 먼저 확인해 보세요.', '좋은 운이 들어오는 날에도 무리한 선택보다는 준비된 일에 집중하는 것이 더 좋은 결과로 이어질 수 있습니다.']], ['자주 묻는 질문', ['Q. 오늘의 운세는 언제 바뀌나요? A. 날짜가 바뀌면 그날의 일진(日辰)에 맞춰 새로운 운세가 나옵니다.', 'Q. 띠별 운세와 무엇이 다른가요? A. 무운의 오늘의 운세는 내 생년월일로 계산한 일간과 오늘의 기운이 어떻게 만나는지를 봅니다. 같은 띠라도 사람마다 결과가 다를 수 있습니다.']]],
     related: [['/yearly-fortune','신년운세'], ['/lifelong-saju','평생사주'], ['/dream','꿈해몽']]
   },
   '/yearly-fortune': {
-    title: '2026년 신년운세 무료 분석 - 병오년 운세 | 무운사주',
-    description: '2026년 병오년의 재물운, 직업운, 연애운, 건강운과 한 해의 중요한 흐름을 무료로 확인하세요.',
-    h1: '2026년 신년운세',
-    intro: '신년운세는 한 해 동안 나에게 어떤 기운이 강하게 들어오는지 살피고, 중요한 선택을 준비하는 데 도움을 주는 운세입니다.',
-    sections: [['2026년 병오년의 흐름', ['2026년은 불의 기운이 강하게 작용하는 해로, 추진력과 변화의 흐름이 두드러질 수 있습니다.', '개인의 사주에 따라 좋은 기회로 작용할 수도 있고, 조급함이나 과열로 나타날 수도 있으므로 자신의 사주와 함께 보는 것이 중요합니다.']], ['분석 항목', ['총운, 재물운, 직업운, 연애운, 건강운, 월별 흐름, 조심해야 할 시기와 기회가 되는 시기를 함께 확인합니다.']]],
-    related: [['/daily-fortune','오늘의 운세'], ['/lifelong-saju','평생사주'], ['/tojeong','토정비결']]
+    title: `${FORTUNE_YEAR_TEXT} 신년운세 무료 - ${FORTUNE_YEAR.ganjiKorean}년 운세 풀이 | 무운사주`,
+    description: `${FORTUNE_YEAR_GANJI_TEXT}(${FORTUNE_YEAR.ganji}年)의 총운, 재물운, 직업운, 애정운, 건강운과 월별 흐름을 생년월일로 무료로 확인하세요. 회원가입은 필요 없습니다.`,
+    h1: `${FORTUNE_YEAR_TEXT} 신년운세`,
+    intro: '신년운세는 한 해 동안 나에게 어떤 기운이 강하게 들어오는지 살피고, 중요한 선택을 준비하는 데 도움을 주는 운세입니다. 같은 해라도 타고난 사주에 따라 기회가 되는 부분과 조심할 부분이 다르게 나타납니다.',
+    sections: [
+      [`${FORTUNE_YEAR_GANJI_TEXT}의 흐름`, [
+        `${FORTUNE_YEAR.year}년은 천간의 정화(丁火)와 지지의 미토(未土)가 만나는 ${FORTUNE_YEAR.nickname}입니다. 정화는 촛불이나 등불처럼 은은하게 오래 타는 불이고, 미토는 한여름 끝의 따뜻하고 메마른 흙입니다.`,
+        '뜨거웠던 지난해의 기운이 한결 차분해지고, 그 열기가 흙으로 옮겨 가 벌여 놓은 일을 다지고 거두는 흐름이 강해집니다. 새로 시작하는 일보다 이미 해 온 일을 결과로 만드는 데 유리한 해입니다.',
+      ]],
+      ['일간(日干)별로 달라지는 올해의 기운', [
+        '목(木) 일간: 재능이 불을 피우고 그 불이 흙을 데우는 식상생재(食傷生財)의 해로, 일한 만큼 성과와 수입이 따라옵니다.',
+        '화(火) 일간: 같은 불의 기운이 힘을 보태고 표현력이 살아나는 해로, 동료와의 협력과 경쟁이 함께 늘어납니다.',
+        '토(土) 일간: 불이 흙을 데워 주는 인성(印星)의 해로, 윗사람의 도움과 문서·자격·공부운이 좋아집니다.',
+        '금(金) 일간: 불이 쇠를 다듬고 흙이 쇠를 길러 주는 관인상생(官印相生)의 해로, 책임이 늘어나는 만큼 자리와 평가가 올라갑니다.',
+        '수(水) 일간: 재물의 기회와 책임이 함께 들어오는 재생관(財生官)의 해로, 성과가 직책과 평가로 이어지기 쉽습니다.',
+      ]],
+      ['무운 신년운세에서 확인하는 것', ['총운, 재물운, 직업운, 애정운, 건강운, 1월부터 12월까지의 월별 흐름, 조심해야 할 시기와 기회가 되는 시기를 함께 확인합니다.', '태어난 시간을 모르는 경우에도 생년월일(삼주)만으로 기본 흐름을 볼 수 있습니다.']],
+      ['자주 묻는 질문', [
+        `Q. ${FORTUNE_YEAR.year}년 신년운세는 언제부터 적용되나요? A. 사주에서는 입춘(2월 4일 무렵)을 한 해의 시작으로 봅니다. 그래서 1월까지는 지난해의 기운이 남아 있고, 입춘부터 ${FORTUNE_YEAR.ganjiKorean}년의 기운이 본격적으로 작용합니다.`,
+        'Q. 띠별 운세와 무엇이 다른가요? A. 띠별 운세는 태어난 해만 보지만, 사주 신년운세는 생년월일로 계산한 일간(日干)과 올해의 기운이 어떻게 만나는지를 봅니다. 같은 띠라도 결과가 다를 수 있습니다.',
+        'Q. 정말 무료인가요? A. 회원가입이나 결제 없이 모든 항목을 무료로 볼 수 있고, 입력한 생년월일은 결과를 보여 준 뒤 서버에 저장하지 않습니다.',
+      ]],
+    ],
+    related: [['/tojeong', `${FORTUNE_YEAR_TEXT} 토정비결`], ['/daily-fortune','오늘의 운세'], ['/lifelong-saju','평생사주']]
   },
   '/career-fortune': {
     title: '직업운 무료 분석 - 적성, 이직운, 커리어 흐름 | 무운사주',
@@ -308,12 +401,20 @@ const CORE_LANDING_CONTENT = {
     related: [['/fortune-dictionary','사주 용어 사전'], ['/lifelong-saju','평생사주'], ['/guide','사주 칼럼']]
   },
   '/tojeong': {
-    title: '토정비결 무료 보기 - 한 해 운세 풀이 | 무운사주',
-    description: '전통적인 토정비결 방식으로 한 해의 운세 흐름과 조심해야 할 시기를 확인합니다.',
-    h1: '토정비결 무료 보기',
-    intro: '토정비결은 한 해의 길흉과 생활 속 조언을 살펴보는 전통 운세입니다.',
-    sections: [['토정비결의 특징', ['신년운세가 사주와 해의 기운을 종합적으로 본다면, 토정비결은 한 해 동안의 생활 흐름과 조심해야 할 점을 비교적 쉽게 풀어보는 방식입니다.', '무운에서는 어렵게 느껴지는 전통 해석을 현대적인 문장으로 이해하기 쉽게 제공합니다.']], ['활용 방법', ['새해 계획을 세우거나 중요한 선택을 앞두고 있을 때, 토정비결의 조언을 참고해 무리한 시기와 준비가 필요한 시기를 구분해 보세요.']]],
-    related: [['/yearly-fortune','신년운세'], ['/daily-fortune','오늘의 운세'], ['/lifelong-saju','평생사주']]
+    title: `${FORTUNE_YEAR_TEXT} 토정비결 무료 보기 - ${FORTUNE_YEAR.ganjiKorean}년 한 해 운세 | 무운사주`,
+    description: `이지함 선생의 원문 괘 계산법으로 ${FORTUNE_YEAR_GANJI_TEXT}의 한 해 흐름과 월별 운세, 조심해야 할 시기를 무료로 확인하세요.`,
+    h1: `${FORTUNE_YEAR_TEXT} 토정비결 무료 보기`,
+    intro: '토정비결은 조선 시대 이지함 선생이 만든 것으로 전해지는 전통 운세로, 한 해의 길흉과 생활 속 조언을 괘(卦)로 풀어 봅니다.',
+    sections: [
+      ['토정비결의 특징', ['신년운세가 사주와 해의 기운을 종합적으로 본다면, 토정비결은 한 해 동안의 생활 흐름과 조심해야 할 점을 비교적 쉽게 풀어보는 방식입니다.', '무운에서는 어렵게 느껴지는 전통 해석을 현대적인 문장으로 이해하기 쉽게 제공합니다.']],
+      ['괘를 뽑는 방법', [`토정비결은 세 개의 괘를 더해 144가지 풀이 중 하나를 찾습니다. 상괘는 나이와 올해의 태세수(${FORTUNE_YEAR.year}년은 ${FORTUNE_YEAR.ganji}년)로, 중괘는 태어난 달의 월건수로, 하괘는 태어난 날의 일진수로 계산합니다.`, '그래서 같은 해에 태어났더라도 생일이 다르면 다른 괘가 나올 수 있습니다.']],
+      ['활용 방법', ['새해 계획을 세우거나 중요한 선택을 앞두고 있을 때, 토정비결의 조언을 참고해 무리한 시기와 준비가 필요한 시기를 구분해 보세요.']],
+      ['자주 묻는 질문', [
+        'Q. 토정비결은 음력으로 보나요? A. 전통 방식은 음력 생일을 기준으로 합니다. 무운에서는 양력으로 입력해도 필요한 부분은 음력으로 바꿔 계산합니다.',
+        'Q. 신년운세와 함께 봐도 되나요? A. 두 운세는 보는 기준이 다릅니다. 신년운세로 한 해의 큰 흐름을, 토정비결로 달마다 조심할 점을 함께 살펴보면 좋습니다.',
+      ]],
+    ],
+    related: [['/yearly-fortune', `${FORTUNE_YEAR_TEXT} 신년운세`], ['/daily-fortune','오늘의 운세'], ['/lifelong-saju','평생사주']]
   },
   '/psychology': {
     title: '무료 심리테스트 - 성향과 관계 패턴 확인 | 무운사주',
@@ -476,7 +577,9 @@ async function run() {
     .filter((item) => item.slug !== dream.slug && item.category === dream.category)
     .sort((left, right) => stableHash(`${dream.slug}:${left.slug}`) - stableHash(`${dream.slug}:${right.slug}`))
     .slice(0, 3);
-  const dreamPages = dedupeByUrl(normalizedDreams.map((dream) => ({ url: `/dream/${dream.slug}`, page: buildDreamPage(dream, relatedDreamsFor(dream)) })));
+  const dreamTitles = assignDreamTitles(normalizedDreams);
+  const dreamDescriptions = assignDreamDescriptions(normalizedDreams);
+  const dreamPages = dedupeByUrl(normalizedDreams.map((dream) => ({ url: `/dream/${dream.slug}`, page: buildDreamPage(dream, relatedDreamsFor(dream), dreamTitles.get(dream.slug), dreamDescriptions.get(dream.slug)) })));
   const dictionaryPages = dedupeByUrl(dictionaryEntries.map((entry) => ({ url: `/dictionary/${normalizeSlug(entry.slug)}`, page: buildDictionaryPage({ ...entry, slug: normalizeSlug(entry.slug) }) })));
   
   // fortune-dictionary 인덱스: 발행된 사전 항목은 단어별 상세 URL로 모두 연결합니다.
@@ -495,14 +598,14 @@ async function run() {
   
   const dictionaryIndexPage = {
     appHtml: dictionaryIndexHtml,
-    head: makeHead({ title: '사주 용어 사전 - 무운', description: '사주 명리학의 핵심 용어를 쉽게 풀이한 무료 사주 용어 사전', canonicalUrl: `${BASE_URL}/fortune-dictionary` })
+    head: makeHead({ title: '사주 용어 사전 - 천간·지지·십신·신살 풀이 | 무운사주', description: `천간, 지지, 십신, 신살, 대운처럼 사주에 자주 나오는 용어 ${validDictEntries.length.toLocaleString('ko-KR')}개를 쉬운 말로 풀이한 무료 사주 용어 사전입니다.`, canonicalUrl: `${BASE_URL}/fortune-dictionary`, ogType: 'website' })
   };
 
   const yearlyFortuneHtml = buildPageShell({
-    h1: '2026년 신년운세 - 무운 (MuUn)',
-    description: '당신의 생년월일시로 풀어보는 2026년 병오년(丙午年) 상세 운세 리포트입니다.',
+    h1: `${FORTUNE_YEAR_TEXT} 신년운세 - 무운 (MuUn)`,
+    description: `당신의 생년월일시로 풀어보는 ${FORTUNE_YEAR_GANJI_TEXT}(${FORTUNE_YEAR.ganji}年) 상세 운세 리포트입니다.`,
     sections: [
-      { heading: '2026년 병오년, 당신의 운명은?', paragraphs: ['무운의 신년운세는 정통 명리학을 바탕으로 당신의 사주 팔자와 2026년의 기운이 어떻게 조화를 이루는지 분석합니다.', '재물운, 연애운, 건강운, 직업운 등 인생의 주요 영역에 대한 상세한 가이드를 확인하세요.'] },
+      { heading: `${FORTUNE_YEAR_GANJI_TEXT}, 당신의 운명은?`, paragraphs: [`무운의 신년운세는 정통 명리학을 바탕으로 당신의 사주 팔자와 ${FORTUNE_YEAR_TEXT}의 기운이 어떻게 조화를 이루는지 분석합니다.`, '재물운, 연애운, 건강운, 직업운 등 인생의 주요 영역에 대한 상세한 가이드를 확인하세요.'] },
       { heading: '운세 분석 항목', paragraphs: ['1. 총운: 한 해의 전반적인 흐름과 핵심 키워드', '2. 재물운: 자산 관리 및 투자, 소득의 변화', '3. 애정운: 새로운 인연 또는 관계의 발전', '4. 건강운: 주의해야 할 질환 및 에너지 관리'] }
     ],
     breadcrumbs: [{ href: '/', label: '홈' }, { label: '신년운세' }],
@@ -513,15 +616,15 @@ async function run() {
   // 초기 HTML을 받도록 전용 정적 쉘을 생성하고, 배포 라우트에서 이 문서로 rewrite합니다.
   const yearlyFortuneDetailPage = {
     appHtml: buildPageShell({
-      sectionLabel: '2026년 신년운세 결과',
+      sectionLabel: `${FORTUNE_YEAR_TEXT} 신년운세 결과`,
       h1: '개인 맞춤 신년운세 결과',
       description: '입력한 생년월일을 바탕으로 생성한 결과 페이지입니다. 이 페이지는 개인화된 결과이므로 검색 색인에는 포함되지 않습니다.',
       sections: [{ heading: '신년운세 확인 안내', paragraphs: ['신년운세는 생년월일에 따라 달라지는 개인화된 결과입니다. 결과는 참고 자료로 활용하고, 연간운세 메인에서 새로운 분석을 시작할 수 있습니다.'] }],
       breadcrumbs: [{ href: '/', label: '홈' }, { href: '/yearly-fortune', label: '신년운세' }, { label: '개인 결과' }],
-      relatedLinks: [{ href: '/yearly-fortune', label: '2026년 신년운세 메인' }, { href: '/daily-fortune', label: '오늘의 운세 보기' }],
+      relatedLinks: [{ href: '/yearly-fortune', label: `${FORTUNE_YEAR_TEXT} 신년운세 메인` }, { href: '/daily-fortune', label: '오늘의 운세 보기' }],
     }),
     head: makeHead({
-      title: '2026년 신년운세 결과 | 무운사주',
+      title: `${FORTUNE_YEAR_TEXT} 신년운세 결과 | 무운사주`,
       description: '개인 맞춤 신년운세 결과 페이지입니다. 새로운 신년운세 분석은 무운사주 신년운세 메인에서 시작하세요.',
       canonicalUrl: `${BASE_URL}/yearly-fortune`,
       ogType: 'website',
@@ -563,7 +666,7 @@ async function run() {
       } else if (url === '/guide') {
         page = { appHtml: guideIndexHtml, head: makeHead({ title: '운세 칼럼 - 사주와 궁합을 쉽게 읽는 글 | 무운사주', description: `${columns.length.toLocaleString('ko-KR')}개의 사주, 운세, 궁합, 개운법 칼럼을 쉽게 읽어보세요.`, canonicalUrl: `${BASE_URL}/guide`, ogType: 'website' }) };
       } else if (url === '/dream') {
-        page = { appHtml: dreamIndexHtml, head: makeHead({ title: '꿈해몽 사전 - 무운', description: `${dreams.length.toLocaleString('ko-KR')}개 키워드로 풀어보는 무료 꿈해몽`, canonicalUrl: `${BASE_URL}/dream`, ogType: 'website' }) };
+        page = { appHtml: dreamIndexHtml, head: makeHead({ title: '꿈해몽 사전 - 동물·사람·자연 꿈 무료 풀이 | 무운사주', description: `동물, 사람, 자연, 사물, 행동 꿈까지 ${dreams.length.toLocaleString('ko-KR')}개 키워드로 풀어보는 무료 꿈해몽 사전입니다. 전통적인 의미와 심리적 해석을 함께 확인하세요.`, canonicalUrl: `${BASE_URL}/dream`, ogType: 'website' }) };
       } else if (coreLandingPage) {
         // 전체 메뉴 색인 실패 대응: React SSR 결과가 얇거나 폼 중심으로 보이는 것을 막기 위해
         // 핵심/서브 메뉴는 고유 본문이 포함된 정적 SEO 랜딩 HTML을 우선 배포합니다.

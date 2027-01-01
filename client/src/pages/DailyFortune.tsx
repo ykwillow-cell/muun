@@ -1,4 +1,5 @@
 import RelatedServices from '@/components/RelatedServices';
+import { FORTUNE_YEAR_TEXT } from "@/lib/yearly-fortune-data";
 import { useState, useEffect, useRef } from "react";
 import { useCanonical } from '@/lib/use-canonical';
 import { Helmet } from "react-helmet-async";
@@ -1186,7 +1187,7 @@ export default function DailyFortune() {
                 </div>
                 <div className="flex-1">
                   <p className="text-xs text-white/60 mb-0.5">한 해의 운을 미리 확인하려면</p>
-                  <p className="text-sm font-bold text-white">2026년 신년운세 바로가기</p>
+                  <p className="text-sm font-bold text-white">{FORTUNE_YEAR_TEXT} 신년운세 바로가기</p>
                 </div>
                 <ChevronLeft className="w-4 h-4 text-white/40 rotate-180" />
               </a>

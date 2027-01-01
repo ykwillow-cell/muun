@@ -12,17 +12,28 @@ export interface TojeongResult {
 /**
  * 토정비결 괘 계산 (이지함 원문 로직)
  * @param birthDate 생년월일 (Date 객체)
- * @param targetYear 토정비결을 볼 연도 (예: 2026)
+ * @param targetYear 토정비결을 볼 연도 (예: 2027)
  * @param isLunar 음력 여부
  */
-export function calculateTojeong(birthDate: Date, targetYear: number = 2026): TojeongResult {
+const HEAVENLY_STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+const EARTHLY_BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+
+/** 연도의 간지(예: 2027 → 丁未)를 계산합니다. 갑자년(1984)을 기준으로 60갑자를 셉니다. */
+export function getYearGanji(year: number): string {
+  const offset = year - 4;
+  const stem = HEAVENLY_STEMS[((offset % 10) + 10) % 10];
+  const branch = EARTHLY_BRANCHES[((offset % 12) + 12) % 12];
+  return `${stem}${branch}`;
+}
+
+export function calculateTojeong(birthDate: Date, targetYear: number): TojeongResult {
   // 1. 나이 계산 (한국 나이)
   const birthYear = birthDate.getFullYear();
   const age = targetYear - birthYear + 1;
 
   // 2. 상괘 계산: (나이 + 올해의 태세수) % 8
-  // 2026년은 병오(丙午)년
-  const targetYearPillar = '丙午';
+  // 올해의 간지(예: 2027년은 정미(丁未)년)로 태세수를 찾습니다.
+  const targetYearPillar = getYearGanji(targetYear);
   const taeSeSu = TOJEONG_TABLE[targetYearPillar].tae;
   let upper = (age + taeSeSu) % 8;
   if (upper === 0) upper = 8;

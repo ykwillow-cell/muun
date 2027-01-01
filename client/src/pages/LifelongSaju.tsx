@@ -34,9 +34,10 @@ import { convertToHanja } from "@/lib/hanja-converter";
 import { trackEvent, trackCustomEvent } from "@/lib/ga4";
 import { 
  generateLifelongFortune,
- generateYearly2026Fortune,
+ generateYearlySummaryFortune,
  FortuneResult
 } from "@/lib/fortune-templates";
+import { FORTUNE_YEAR_TEXT, FORTUNE_YEAR_GANJI_TEXT } from "@/lib/yearly-fortune-data";
 import {
  STEM_READINGS,
  BRANCH_READINGS,
@@ -147,7 +148,7 @@ export default function LifelongSaju() {
  const [extraInfo, setExtraInfo] = useState<any>(null);
  const [loveFortune, setLoveFortune] = useState<{ title: string; content: string } | null>(null);
  const [healthFortune, setHealthFortune] = useState<{ title: string; content: string } | null>(null);
-  const [yearly2026Fortune, setYearly2026Fortune] = useState<FortuneResult | null>(null);
+  const [yearlySummaryFortune, setYearlySummaryFortune] = useState<FortuneResult | null>(null);
  const [initialLoadDone, setInitialLoadDone] = useState(false);
  
  const form = useForm<FormInput, unknown, FormValues>({
@@ -288,8 +289,8 @@ export default function LifelongSaju() {
  const health = generateHealthFortune(sajuResult);
  setHealthFortune(health);
 
-    const yearly2026 = generateYearly2026Fortune(sajuResult);
-    setYearly2026Fortune(yearly2026);
+    const yearlySummary = generateYearlySummaryFortune(sajuResult);
+    setYearlySummaryFortune(yearlySummary);
  
  const fortuneKeys = ['personality', 'earlyLife', 'midLife', 'lateLife', 'wealth', 'career'] as const;
  
@@ -983,8 +984,8 @@ export default function LifelongSaju() {
  </motion.section>
  )}
 
-          {/* 2026년 병오년 운세 */}
-          {yearly2026Fortune && (
+          {/* 올해 운세 */}
+          {yearlySummaryFortune && (
             <motion.section
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -995,11 +996,11 @@ export default function LifelongSaju() {
                 <div className="w-8 h-8 rounded-lg bg-orange-500/20 flex items-center justify-center">
                   <Flame className="w-4 h-4 text-orange-600" />
                 </div>
-                <h2 className="text-lg font-bold text-[#1a1a18]">2026년 병오년 운세</h2>
+                <h2 className="text-lg font-bold text-[#1a1a18]">{FORTUNE_YEAR_GANJI_TEXT} 운세</h2>
               </div>
               <Card className="rounded-2xl overflow-hidden" data-result-card>
                 <CardContent className="p-4">
-                  <div className="text-base text-[#1a1a18] leading-relaxed whitespace-pre-line">{autoLinkKeywordsToJSX(yearly2026Fortune.content)}</div>
+                  <div className="text-base text-[#1a1a18] leading-relaxed whitespace-pre-line">{autoLinkKeywordsToJSX(yearlySummaryFortune.content)}</div>
                 </CardContent>
               </Card>
             </motion.section>
@@ -1104,7 +1105,7 @@ export default function LifelongSaju() {
  </div>
  <div className="flex-1">
  <p className="text-xs text-white/60 mb-0.5">올해의 운을 미리 확인하려면</p>
- <p className="text-sm font-bold text-white">2026년 신년운세 바로가기</p>
+ <p className="text-sm font-bold text-white">{FORTUNE_YEAR_TEXT} 신년운세 바로가기</p>
  </div>
  <ChevronLeft className="w-4 h-4 text-white/40 rotate-180" />
  </a>

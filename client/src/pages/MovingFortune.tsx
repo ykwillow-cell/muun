@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { FORTUNE_YEAR_TEXT } from "@/lib/yearly-fortune-data";
 import { useCanonical } from '@/lib/use-canonical';
 import { Helmet } from 'react-helmet-async';
 import { useForm } from 'react-hook-form';
@@ -377,11 +378,11 @@ export default function MovingFortune() {
       <>
         <Helmet>
           <title>이사운 - 사주로 보는 이사 방향과 이사 날짜 | 무운 (MuUn)</title>
-          <meta name="description" content="사주팔자로 보는 2026년 이사운. 이사 좋은 방향·날짜·집 특징까지 무료로 확인하세요. 회원가입·저장 없이 바로 확인." />
+          <meta name="description" content={`사주팔자로 보는 ${FORTUNE_YEAR_TEXT} 이사운. 이사 좋은 방향·날짜·집 특징까지 무료로 확인하세요. 회원가입·저장 없이 바로 확인.`} />
           <meta name="keywords" content="이사운, 이사 방향, 이사 날짜, 이사 사주, 손 없는 날, 이사 풍수, 무운" />
           <link rel="canonical" href="https://muunsaju.com/moving-fortune" />
           <meta property="og:title" content="이사운 - 사주로 보는 이사 방향과 이사 날짜 | 무운 (MuUn)" />
-          <meta property="og:description" content="사주팔자로 보는 2026년 이사운. 이사 방향·날짜·집 특징까지 무료로 확인하세요." />
+          <meta property="og:description" content={`사주팔자로 보는 ${FORTUNE_YEAR_TEXT} 이사운. 이사 방향·날짜·집 특징까지 무료로 확인하세요.`} />
           <meta property="og:image" content="https://muunsaju.com/images/horse_mascot.png" />
           <meta property="og:type" content="website" />
           <script type="application/ld+json">

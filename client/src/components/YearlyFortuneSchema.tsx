@@ -1,4 +1,5 @@
 import { Helmet } from "react-helmet-async";
+import { FORTUNE_YEAR_TEXT } from "@/lib/yearly-fortune-data";
 import { FortuneResult } from "@/lib/fortune-templates";
 import { SajuResult } from "@/lib/saju";
 import { BRANCH_READINGS, ELEMENT_KOREAN } from "@/lib/saju-reading";
@@ -39,8 +40,8 @@ export function YearlyFortuneSchema({ birthDate, saju, fortune }: YearlyFortuneS
   const articleSchema = {
     "@context": "https://schema.org",
     "@type": "Article",
-    "headline": `2026년 신년운세 - ${zodiacAnimal}띠 ${elementKorean}의 기운`,
-    "description": `${zodiacAnimal}띠의 2026년 신년운세. 총운, 재물운, 직업운, 애정운 상세 분석`,
+    "headline": `${FORTUNE_YEAR_TEXT} 신년운세 - ${zodiacAnimal}띠 ${elementKorean}의 기운`,
+    "description": `${zodiacAnimal}띠의 ${FORTUNE_YEAR_TEXT} 신년운세. 총운, 재물운, 직업운, 애정운 상세 분석`,
     "image": "https://muunsaju.com/images/og-image.png",
     "datePublished": today,
     "dateModified": today,
@@ -60,7 +61,7 @@ export function YearlyFortuneSchema({ birthDate, saju, fortune }: YearlyFortuneS
     "mainEntity": {
       "@type": "Thing",
       "name": "신년운세 결과",
-      "description": `${zodiacAnimal}띠 ${elementKorean}의 기운으로 2026년을 맞이하는 운세`
+      "description": `${zodiacAnimal}띠 ${elementKorean}의 기운으로 ${FORTUNE_YEAR_TEXT}을 맞이하는 운세`
     }
   };
 
@@ -71,10 +72,10 @@ export function YearlyFortuneSchema({ birthDate, saju, fortune }: YearlyFortuneS
     "mainEntity": [
       {
         "@type": "Question",
-        "name": "2026년 총운은 어떻게 되나요?",
+        "name": `${FORTUNE_YEAR_TEXT} 총운은 어떻게 되나요?`,
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": fortune.general.content || "2026년 운세를 확인해보세요."
+          "text": fortune.general.content || `${FORTUNE_YEAR_TEXT} 운세를 확인해보세요.`
         }
       },
       {
@@ -103,10 +104,10 @@ export function YearlyFortuneSchema({ birthDate, saju, fortune }: YearlyFortuneS
       },
       {
         "@type": "Question",
-        "name": "오행의 기운이 2026년에 어떤 영향을 미치나요?",
+        "name": `오행의 기운이 ${FORTUNE_YEAR_TEXT}에 어떤 영향을 미치나요?`,
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": `${elementKorean}의 기운은 2026년 운세에 중요한 영향을 미칩니다. 오행의 상생과 상극 관계를 고려하여 운세를 분석했습니다.`
+          "text": `${elementKorean}의 기운은 ${FORTUNE_YEAR_TEXT} 운세에 중요한 영향을 미칩니다. 오행의 상생과 상극 관계를 고려하여 운세를 분석했습니다.`
         }
       }
     ]
@@ -157,8 +158,8 @@ export function YearlyFortuneSchema({ birthDate, saju, fortune }: YearlyFortuneS
 
       {/* Open Graph 메타 태그 */}
       <meta property="og:type" content="article" />
-      <meta property="og:title" content="2026년 신년운세 결과 - 무운" />
-      <meta property="og:description" content="2026년 신년운세 분석 결과입니다. 총운, 재물운, 직업운, 애정운 상세 분석을 확인하세요." />
+      <meta property="og:title" content={`${FORTUNE_YEAR_TEXT} 신년운세 결과 | 무운사주`} />
+      <meta property="og:description" content={`${FORTUNE_YEAR_TEXT} 신년운세 분석 결과입니다. 총운, 재물운, 직업운, 애정운 상세 분석을 확인하세요.`} />
       <meta property="og:url" content={`https://muunsaju.com/yearly-fortune/${birthDate}`} />
       <meta property="og:image" content="https://muunsaju.com/images/og-image.png" />
       <meta property="og:image:width" content="1200" />
@@ -166,12 +167,12 @@ export function YearlyFortuneSchema({ birthDate, saju, fortune }: YearlyFortuneS
 
       {/* Twitter Card */}
       <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:title" content="2026년 신년운세 결과 - 무운" />
-      <meta name="twitter:description" content="2026년 신년운세 분석 결과를 확인해보세요." />
+      <meta name="twitter:title" content={`${FORTUNE_YEAR_TEXT} 신년운세 결과 | 무운사주`} />
+      <meta name="twitter:description" content={`${FORTUNE_YEAR_TEXT} 신년운세 분석 결과를 확인해보세요.`} />
       <meta name="twitter:image" content="https://muunsaju.com/images/og-image.png" />
 
       {/* 추가 메타 태그 */}
-      <meta name="keywords" content={`${zodiacAnimal}띠 운세, 2026년 신년운세, ${elementKorean} 운세`} />
+      <meta name="keywords" content={`${zodiacAnimal}띠 운세, ${FORTUNE_YEAR_TEXT} 신년운세, ${elementKorean} 운세`} />
       <meta name="article:published_time" content={today} />
       <meta name="article:modified_time" content={today} />
       <meta name="article:author" content="무운(MUUN)" />

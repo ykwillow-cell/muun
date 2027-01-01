@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { CURRENT_FORTUNE_YEAR, FORTUNE_YEAR_TEXT, FORTUNE_YEAR_GANJI_TEXT } from "@/lib/yearly-fortune-data";
 import RelatedServices from '@/components/RelatedServices';
 import { useCanonical } from '@/lib/use-canonical';
 import { Helmet } from "react-helmet-async";
@@ -18,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { calculateTojeong } from "@/lib/tojeong";
+import { getTojeongReading, type TojeongTag } from "@/lib/tojeong-reading";
 import { convertToSolarDate } from "@/lib/lunar-converter";
 import TojeongContent from "@/components/TojeongContent";
 import RecommendedContent from "@/components/RecommendedContent";
@@ -35,13 +37,11 @@ const formSchema = z.object({
 type FormInput = z.input<typeof formSchema>;
 type FormValues = z.output<typeof formSchema>;
 
-// 월별 운세 데이터 (예시 - 실제로는 144괘 데이터베이스 필요)
-const getMonthlyFortunes = (hexagram: string) => {
-  return Array.from({ length: 12 }, (_, i) => ({
-    month: i + 1,
-    content: `${i + 1}월은 기운이 상승하는 시기입니다. 주변의 도움으로 계획했던 일이 순조롭게 풀리며, 특히 중순 이후에는 뜻밖의 재물이 들어올 운세입니다.`,
-    tag: i % 3 === 0 ? "길운" : "평탄"
-  }));
+// 월별 운세 꼬리표 색: 길운은 보라, 평탄은 회색, 주의는 주황
+const TAG_STYLES: Record<TojeongTag, string> = {
+  '길운': 'bg-[#6B5FFF]/10 text-[#6B5FFF] border-[#6B5FFF]/20',
+  '평탄': 'bg-[#F2F4F6] text-[#4E5968] border-black/[0.06]',
+  '주의': 'bg-[#FFF4E5] text-[#C2410C] border-[#FDBA74]/40',
 };
 
 export default function Tojeong() {
@@ -121,12 +121,12 @@ export default function Tojeong() {
     }
 
     const date = convertToSolarDate(finalDateStr, "12:00", data.calendarType, data.isLeapMonth);
-    const tojeongResult = calculateTojeong(date, 2026);
-    const monthlyFortunes = getMonthlyFortunes(tojeongResult.hexagram);
+    const tojeongResult = calculateTojeong(date, CURRENT_FORTUNE_YEAR.year);
+    const reading = getTojeongReading(tojeongResult.upper, tojeongResult.middle, tojeongResult.lower);
     
     setResult({
       ...tojeongResult,
-      monthlyFortunes,
+      reading,
       name: data.name
     });
     
@@ -139,12 +139,12 @@ export default function Tojeong() {
     return (
       <>
         <Helmet>
-          <title>2026년 무료 토정비결 - 회원가입 없이 한 해 운세 확인 | 무운</title>
-          <meta name="description" content="이지함 선생의 원문 괘 계산법으로 보는 2026년 병오년 무료 토정비결. 회원가입·개인정보 저장 없이 한 해의 흐름을 100% 무료로 확인하세요." />
-        <meta name="keywords" content="토정비결, 무료토정비결, 2026년토정비결, 병오년토정비결, 무료운세, 한해운세, 토정비결무료" />
+          <title>{`${FORTUNE_YEAR_TEXT} 무료 토정비결 - ${CURRENT_FORTUNE_YEAR.ganjiKorean}년 한 해 운세 | 무운사주`}</title>
+          <meta name="description" content={`이지함 선생의 원문 괘 계산법으로 보는 ${FORTUNE_YEAR_GANJI_TEXT} 무료 토정비결. 회원가입·개인정보 저장 없이 한 해의 흐름을 100% 무료로 확인하세요.`} />
+        <meta name="keywords" content={`토정비결, 무료토정비결, ${CURRENT_FORTUNE_YEAR.year}년토정비결, ${CURRENT_FORTUNE_YEAR.ganjiKorean}년토정비결, 무료운세, 한해운세, 토정비결무료`} />
         <link rel="canonical" href="https://muunsaju.com/tojeong" />
-          <meta property="og:title" content="2026년 무료 토정비결 - 회원가입 없이 한 해 운세 확인 | 무운" />
-          <meta property="og:description" content="이지함 선생의 원문 괘 계산법으로 보는 2026년 병오년 무료 토정비결. 회원가입·개인정보 저장 없이 한 해의 흐름을 100% 무료로 확인하세요." />
+          <meta property="og:title" content={`${FORTUNE_YEAR_TEXT} 무료 토정비결 - 회원가입 없이 한 해 운세 확인 | 무운사주`} />
+          <meta property="og:description" content={`이지함 선생의 원문 괘 계산법으로 보는 ${FORTUNE_YEAR_GANJI_TEXT} 무료 토정비결. 회원가입·개인정보 저장 없이 한 해의 흐름을 100% 무료로 확인하세요.`} />
                 <meta property="og:image" content="https://muunsaju.com/images/horse_mascot.png" />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="무운 (MuUn)" />
@@ -165,8 +165,8 @@ export default function Tojeong() {
           {JSON.stringify({
             "@context": "https://schema.org",
             "@type": "Service",
-            "name": "2026년 무료 토정비결",
-            "description": "이지함 선생의 원문 괴 계산법으로 보는 2026년 병오년 무료 토정비결",
+            "name": `${FORTUNE_YEAR_TEXT} 무료 토정비결`,
+            "description": `이지함 선생의 원문 괘 계산법으로 보는 ${FORTUNE_YEAR_GANJI_TEXT} 무료 토정비결`,
             "provider": { "@type": "Organization", "name": "무운 (MuUn)", "url": "https://muunsaju.com" },
             "url": "https://muunsaju.com/tojeong",
             "serviceType": "토정비결 운세",
@@ -201,7 +201,7 @@ export default function Tojeong() {
             <div className="text-center space-y-2">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#6B5FFF]/20 text-[#6B5FFF] text-xs font-medium">
                 <ScrollText className="w-3 h-3" />
-                <span>2026년 병오년 운세</span>
+                <span>{FORTUNE_YEAR_GANJI_TEXT} 운세</span>
               </div>
               <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-[#191F28]">전통 토정비결</h2>
               <p className="text-muted-foreground text-xs md:text-sm">
@@ -329,7 +329,7 @@ export default function Tojeong() {
                   {/* Info Box */}
                   <div className="flex items-start gap-2 p-3 rounded-xl bg-[#6B5FFF]/5 border border-[#6B5FFF]/10">
                     <Info className="w-3.5 h-3.5 text-[#6B5FFF] mt-0.5 flex-shrink-0" />
-                    <p className="text-xs text-amber-200/70 leading-relaxed">
+                    <p className="text-xs text-[#4E5968] leading-relaxed">
                       토정비결은 전통적으로 <strong className="text-[#6B5FFF]">음력 생일</strong>을 기준으로 할 때 가장 정확합니다.
                     </p>
                   </div>
@@ -341,7 +341,7 @@ export default function Tojeong() {
                     className="w-full h-12 text-white font-bold text-sm rounded-xl shadow-sm transition-all hover:opacity-90 active:scale-[0.98]"
                   >
                     <ScrollText className="w-4 h-4 mr-2" />
-                    2026년 토정비결 보기
+                    {FORTUNE_YEAR_TEXT} 토정비결 보기
                   </Button>
                 </form>
               </CardContent>
@@ -387,10 +387,10 @@ export default function Tojeong() {
   return (
     <>
       <Helmet>
-        <title>2026년 토정비결 결과 - 무운</title>
-        <meta name="description" content="전통 방식에 따른 2026년 토정비결 분석 결과입니다. 한 해의 흐름과 월별 상세 운세를 확인하세요." />
-        <meta property="og:title" content="2026년 무료 토정비결 - 회원가입 없이 한 해 운세 확인 | 무운" />
-        <meta property="og:description" content="이지함 선생의 원문 괘 계산법으로 보는 2026년 병오년 무료 토정비결. 회원가입·개인정보 저장 없이 한 해의 흐름을 100% 무료로 확인하세요." />
+        <title>{`${FORTUNE_YEAR_TEXT} 토정비결 결과 | 무운사주`}</title>
+        <meta name="description" content={`전통 방식에 따른 ${FORTUNE_YEAR_TEXT} 토정비결 분석 결과입니다. 한 해의 흐름과 월별 상세 운세를 확인하세요.`} />
+        <meta property="og:title" content={`${FORTUNE_YEAR_TEXT} 무료 토정비결 - 회원가입 없이 한 해 운세 확인 | 무운사주`} />
+        <meta property="og:description" content={`이지함 선생의 원문 괘 계산법으로 보는 ${FORTUNE_YEAR_GANJI_TEXT} 무료 토정비결. 회원가입·개인정보 저장 없이 한 해의 흐름을 100% 무료로 확인하세요.`} />
         <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
       </Helmet>
     <div className="mu-subpage-screen min-h-screen bg-[#F5F4F8] text-foreground pb-16 antialiased">
@@ -414,7 +414,7 @@ export default function Tojeong() {
             variant="ghost" 
             size="icon" 
             className="text-[#6B5FFF] min-w-[44px] min-h-[44px]" 
-            onClick={() => shareContent({ title: '무운 토정비결', text: '나의 2026년 운세는?', page: 'tojeong', buttonType: 'icon' })}
+            onClick={() => shareContent({ title: '무운 토정비결', text: `나의 ${FORTUNE_YEAR_TEXT} 운세는?`, page: 'tojeong', buttonType: 'icon' })}
           >
             <Share2 className="h-5 w-5" />
           </Button>
@@ -430,11 +430,24 @@ export default function Tojeong() {
           {/* Hero Section */}
           <div className="text-center space-y-2">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#6B5FFF]/20 text-[#6B5FFF] text-xs font-medium">
-              <span>제 {result.hexagram}괴</span>
+              <span>{result.reading.label} · {result.reading.symbol}</span>
             </div>
-            <h2 className="text-xl font-bold tracking-tight text-[#191F28]">2026년 토정비결 결과</h2>
-            <p className="text-muted-foreground text-xs md:text-sm italic">"하늘의 기운이 땅으로 내려와 만물이 소생하는 형국입니다."</p>
+            <h2 className="text-xl font-bold tracking-tight text-[#191F28]">{FORTUNE_YEAR_TEXT} 토정비결 결과</h2>
+            <p className="text-[#4E5968] text-sm md:text-base font-medium">{result.reading.title}</p>
           </div>
+
+          {/* 한 해 총평 */}
+          <Card className="bg-white border border-black/[0.06] rounded-xl overflow-hidden">
+            <CardContent className="p-4 md:p-5 space-y-3">
+              <h3 className="text-base font-bold text-[#191F28]">한 해 총평</h3>
+              {result.reading.summary.map((line: string) => (
+                <p key={line} className="text-[#4E5968] leading-relaxed text-sm">{line}</p>
+              ))}
+              <p className="text-sm leading-relaxed text-[#191F28] bg-[#6B5FFF]/5 border border-[#6B5FFF]/15 rounded-lg px-3 py-2">
+                <strong className="text-[#6B5FFF]">올해의 조언</strong> {result.reading.advice}
+              </p>
+            </CardContent>
+          </Card>
 
           {/* 월별 운세 타임라인 */}
           <section className="space-y-4">
@@ -443,10 +456,11 @@ export default function Tojeong() {
                 <Calendar className="w-4 h-4 text-[#6B5FFF]" />
               </div>
               <h3 className="text-base font-bold text-[#191F28]">월별 상세 운세</h3>
+              <span className="ml-auto text-xs text-[#8B95A1]">음력 기준</span>
             </div>
             
             <div className="relative border-l-2 border-black/10 ml-3 pl-5 space-y-4">
-              {result.monthlyFortunes.map((item: any) => (
+              {result.reading.monthly.map((item: { month: number; tag: TojeongTag; content: string }) => (
                 <motion.div 
                   key={item.month} 
                   initial={{ opacity: 0, x: -20 }}
@@ -459,7 +473,7 @@ export default function Tojeong() {
                     <CardContent className="p-3 md:p-4">
                       <div className="flex justify-between items-center mb-2">
                         <span className="text-base font-bold text-[#6B5FFF] group-hover:scale-110 transition-transform origin-left">{item.month}월</span>
-                        <span className="px-2 py-0.5 rounded-full bg-[#6B5FFF]/10 text-[#6B5FFF] text-xs font-bold border border-[#6B5FFF]/20">{item.tag}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-bold border ${TAG_STYLES[item.tag]}`}>{item.tag}</span>
                       </div>
                       <p className="text-[#4E5968] leading-relaxed text-xs md:text-sm">{item.content}</p>
                     </CardContent>
@@ -472,7 +486,7 @@ export default function Tojeong() {
           {/* Quote Card */}
           <Card className="bg-[#6B5FFF]/5 border-[#6B5FFF]/20 rounded-xl overflow-hidden">
             <CardContent className="p-4 md:p-6 text-center">
-              <p className="text-amber-200/80 italic text-xs md:text-sm leading-relaxed">
+              <p className="text-[#4E5968] italic text-xs md:text-sm leading-relaxed">
                 "운명은 정해진 것이 아니라, 스스로 만들어가는 것입니다. 
                 오늘의 지혜를 바탕으로 더 나은 내일을 설계하시기 바랍니다."
               </p>
@@ -488,7 +502,7 @@ export default function Tojeong() {
               </div>
               <div className="flex-1">
                 <p className="text-xs text-white/60 mb-0.5">올해의 운을 미리 확인하려면</p>
-                <p className="text-sm font-bold text-white">2026년 신년운세 바로가기</p>
+                <p className="text-sm font-bold text-white">{FORTUNE_YEAR_TEXT} 신년운세 바로가기</p>
               </div>
               <ChevronLeft className="w-4 h-4 text-white/40 rotate-180" />
             </a>
@@ -496,7 +510,7 @@ export default function Tojeong() {
               <Button
                 className="flex-1 h-11 font-bold text-sm rounded-xl text-white"
                 style={{ background: 'linear-gradient(135deg, #6B5FFF, #4F46E5)' }}
-                onClick={() => shareContent({ title: '무운 토정비결', text: '나의 2026년 운세는?', page: 'tojeong', buttonType: 'text_button' })}
+                onClick={() => shareContent({ title: '무운 토정비결', text: `나의 ${FORTUNE_YEAR_TEXT} 운세는?`, page: 'tojeong', buttonType: 'text_button' })}
               >
                 <Share2 className="w-4 h-4 mr-2" />
                 결과 공유

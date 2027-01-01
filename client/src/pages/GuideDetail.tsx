@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { FORTUNE_YEAR_TEXT } from "@/lib/yearly-fortune-data";
 import { Helmet } from 'react-helmet-async';
 import { Link, useParams } from 'wouter';
 import { CalendarDays, Clock3, Share2, Loader2, ChevronLeft, CheckCircle2 } from 'lucide-react';
@@ -22,7 +23,7 @@ const CATEGORY_SERVICES: Record<string, { href: string; emoji: string; label: st
     { href: '/lifelong-saju',      emoji: '🔮', label: '평생사주',    hook: '이 칼럼의 내용이 내 사주에 어떻게 나타날까?',   desc: '생년월일만 입력하면 타고난 기질과 평생 운의 흐름을 바로 확인할 수 있어요.',      gradient: 'from-[#17114c] to-[#5648db]' },
     { href: '/daily-fortune',      emoji: '📅', label: '오늘의 운세',  hook: '오늘 내 운의 흐름은 어떨까?',                 desc: '오늘 하루의 총운, 재물운, 애정운을 생년월일 하나로 바로 확인해보세요.',         gradient: 'from-[#0c4a6e] to-[#0284c7]' },
     { href: '/fortune-dictionary', emoji: '📖', label: '운세 사전',   hook: '방금 읽은 용어가 정확히 어떤 뜻일까?',          desc: '칼럼에 나온 사주 용어를 바로 찾아볼 수 있는 무료 명리학 사전이에요.',          gradient: 'from-[#3b0764] to-[#7c3aed]' },
-    { href: '/yearly-fortune',     emoji: '📆', label: '신년운세',    hook: '올해 내 운의 큰 그림이 궁금하다면?',            desc: '2026년 전체 운의 흐름을 한눈에 정리해드려요. 월별로 주의할 시기도 확인 가능.',  gradient: 'from-[#14532d] to-[#16a34a]' },
+    { href: '/yearly-fortune',     emoji: '📆', label: '신년운세',    hook: '올해 내 운의 큰 그림이 궁금하다면?',            desc: `${FORTUNE_YEAR_TEXT} 전체 운의 흐름을 한눈에 정리해드려요. 월별로 주의할 시기도 확인 가능.`,  gradient: 'from-[#14532d] to-[#16a34a]' },
   ],
   relationship: [
     { href: '/compatibility',      emoji: '💞', label: '궁합',        hook: '우리 궁합이 사주로 보면 어떻게 나올까?',        desc: '두 사람의 사주 오행 궁합, 음양 조화, 인연의 깊이를 분석해드려요.',            gradient: 'from-[#500724] to-[#db2777]' },
@@ -32,14 +33,14 @@ const CATEGORY_SERVICES: Record<string, { href: string; emoji: string; label: st
   ],
   money: [
     { href: '/lifelong-saju',      emoji: '🔮', label: '평생사주',    hook: '내 재물 운의 패턴이 궁금하다면?',              desc: '편재, 정재, 식신 배치로 나의 재물 운 흐름을 확인해보세요.',                   gradient: 'from-[#17114c] to-[#5648db]' },
-    { href: '/yearly-fortune',     emoji: '📆', label: '신년운세',    hook: '올해 재물 운이 들어오는 시기는?',              desc: '2026년 월별 재물 운의 흐름과 주의할 시기를 확인해보세요.',                   gradient: 'from-[#14532d] to-[#16a34a]' },
+    { href: '/yearly-fortune',     emoji: '📆', label: '신년운세',    hook: '올해 재물 운이 들어오는 시기는?',              desc: `${FORTUNE_YEAR_TEXT} 월별 재물 운의 흐름과 주의할 시기를 확인해보세요.`,                   gradient: 'from-[#14532d] to-[#16a34a]' },
     { href: '/daily-fortune',      emoji: '📅', label: '오늘의 운세',  hook: '오늘 재물운은 어떨까?',                       desc: '오늘의 재물 운을 생년월일 하나로 바로 확인해보세요.',                         gradient: 'from-[#0c4a6e] to-[#0284c7]' },
     { href: '/fortune-dictionary', emoji: '📖', label: '운세 사전',   hook: '편재, 정재, 겁재... 뭐가 다른 걸까?',          desc: '재물 운과 관련된 사주 용어를 사전에서 바로 확인해보세요.',                     gradient: 'from-[#3b0764] to-[#7c3aed]' },
   ],
   luck: [
     { href: '/daily-fortune',      emoji: '📅', label: '오늘의 운세',  hook: '오늘 개운하기 좋은 날인지 확인해볼까?',        desc: '오늘의 길흉과 주의사항, 행운 아이템을 바로 확인해보세요.',                    gradient: 'from-[#0c4a6e] to-[#0284c7]' },
     { href: '/lifelong-saju',      emoji: '🔮', label: '평생사주',    hook: '나에게 맞는 개운법이 따로 있을까?',            desc: '내 사주의 오행 균형을 보고 어떤 기운을 보완해야 하는지 확인해보세요.',          gradient: 'from-[#17114c] to-[#5648db]' },
-    { href: '/yearly-fortune',     emoji: '📆', label: '신년운세',    hook: '올해 개운이 잘 되는 시기는 언제일까?',          desc: '2026년 행운의 시기와 조심해야 할 시기를 월별로 확인해보세요.',                 gradient: 'from-[#14532d] to-[#16a34a]' },
+    { href: '/yearly-fortune',     emoji: '📆', label: '신년운세',    hook: '올해 개운이 잘 되는 시기는 언제일까?',          desc: `${FORTUNE_YEAR_TEXT} 행운의 시기와 조심해야 할 시기를 월별로 확인해보세요.`,                 gradient: 'from-[#14532d] to-[#16a34a]' },
     { href: '/fortune-dictionary', emoji: '📖', label: '운세 사전',   hook: '용신, 기신이 뭔지 궁금하다면?',               desc: '개운법의 핵심 개념인 용신과 기신 등의 용어를 사전에서 확인하세요.',             gradient: 'from-[#3b0764] to-[#7c3aed]' },
   ],
 };

@@ -1,4 +1,5 @@
 import { Helmet } from 'react-helmet-async';
+import { FORTUNE_YEAR_TEXT } from "@/lib/yearly-fortune-data";
 import { Link } from 'wouter';
 import { useCanonical } from '@/lib/use-canonical';
 import {
@@ -40,7 +41,7 @@ const CATEGORIES: Category[] = [
       {
         href: '/yearly-fortune',
         label: '신년운세',
-        copy: '2026년, 내 한 해 운의 큰 그림',
+        copy: `${FORTUNE_YEAR_TEXT}, 내 한 해 운의 큰 그림`,
         icon: '📆',
         iconColor: 'from-[#fcd57a] to-[#f5b84a]',
         badge: 'hot',

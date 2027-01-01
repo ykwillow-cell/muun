@@ -15,11 +15,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="author" content="MUUN" />
-    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+    <!-- robots 메타는 페이지마다 프리렌더(makeHead)가 하나씩 넣습니다. 여기 고정값을 두면 개인 결과 페이지에 index와 noindex가 함께 들어갑니다. -->
     
     <!-- Dynamic Head Content -->
     <!--app-head-->
     
+    <link rel="alternate" type="application/rss+xml" title="무운사주 운세 칼럼" href="https://muunsaju.com/rss.xml" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" />

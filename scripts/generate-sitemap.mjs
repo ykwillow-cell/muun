@@ -28,6 +28,7 @@ import {
   loadColumnsDataset,
   loadDreamsDataset,
   loadDictionaryDataset,
+  SEO_LIMITS,
 } from './utils/content-data.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -47,12 +48,7 @@ function getPositiveIntEnv(name, defaultValue) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : defaultValue;
 }
 
-const SEO_LIMITS = {
-  // 프리렌더 기본값과 일치시켜 sitemap과 실제 정적 상세 페이지 집합을 동일하게 유지합니다.
-  dreams: getPositiveIntEnv('SEO_DREAM_LIMIT', 2000),
-  dictionary: getPositiveIntEnv('SEO_DICTIONARY_LIMIT', 1000),
-  columns: getPositiveIntEnv('SEO_COLUMN_LIMIT', 500),
-};
+// 사이트맵과 프리렌더가 같은 한도를 쓰도록 content-data.mjs의 SEO_LIMITS를 그대로 씁니다.
 const REST_PAGE_SIZE = getPositiveIntEnv('SUPABASE_REST_PAGE_SIZE', 1000);
 
 // ────────────────────────────────────────────────────────────

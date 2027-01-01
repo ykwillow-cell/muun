@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { CURRENT_FORTUNE_YEAR } from "@/lib/yearly-fortune-data";
 import { Link, useLocation } from 'wouter';
 import {
   ArrowRight,
@@ -55,8 +56,8 @@ const routeBannerMeta: Array<{ match: (path: string) => boolean; meta: BannerMet
   {
     match: (path) => path.startsWith('/yearly-fortune'),
     meta: {
-      eyebrow: '2026 올해운세',
-      title: '2026 병오년, 올해의 흐름을 확인하세요',
+      eyebrow: `${CURRENT_FORTUNE_YEAR.year} 신년운세`,
+      title: `${CURRENT_FORTUNE_YEAR.year} ${CURRENT_FORTUNE_YEAR.ganjiKorean}년, 올해의 흐름을 확인하세요`,
       description: '총운부터 월별 흐름, 재물·직업·건강까지 올해의 운세를 상세히 풀어드려요.',
       Icon: Sparkles,
       chips: ['월별 운세', '재물·직업', '무료'],

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { FORTUNE_YEAR_GANJI_TEXT } from "@/lib/yearly-fortune-data";
 import { Helmet } from 'react-helmet-async';
 import { Link, useParams } from 'wouter';
 import {
@@ -65,19 +66,32 @@ const RELATED_SERVICES = [
   { href: '/tojeong', icon: '📜', label: '토정비결', desc: '올해 나에게 찾아올 운의 흐름', free: true },
 ];
 
-function dreamSubject(keyword = ''): string {
-  const subject = String(keyword)
-    .replace(/\s*해몽(?:\s*[:·|-].*)?$/u, '')
+// 꿈 키워드 예: "사자가 소리 없이 움직이는 꿈에 담긴 운의 방향: 직감과 보호운 · 작은 변화를 살피는 풀이"
+// → 주제어 "사자가 소리 없이 움직이는 꿈" + 꼬리말 ["직감과 보호운", "작은 변화를 살피는 풀이"]
+// scripts/prerender.mjs의 splitDreamKeyword와 같은 규칙입니다.
+function splitDreamKeyword(keyword = ''): { subject: string; tailPhrases: string[] } {
+  const text = String(keyword).replace(/\s+/g, ' ').trim();
+  const segments = text.split(/\s*[:|]\s*|\s+·\s+|\s+-\s+/u).map((part) => part.trim()).filter(Boolean);
+  const head = (segments[0] || text)
+    .replace(/\s*좋은 꿈일까$/u, '')
+    .replace(/\s*해몽$/u, '')
     .trim();
-  return subject || String(keyword).trim() || '이 꿈';
+  const lastDream = head.lastIndexOf('꿈');
+  const subject = lastDream >= 2 ? head.slice(0, lastDream + 1) : head;
+  return { subject: subject || text || '이 꿈', tailPhrases: segments.slice(1) };
+}
+
+function dreamSubject(keyword = ''): string {
+  return splitDreamKeyword(keyword).subject;
 }
 
 function dreamHeading(subject: string): string {
   return /꿈$/u.test(subject) ? `${subject} 해몽` : `${subject} 꿈 해몽`;
 }
 
-function dreamMetaDescription(subject: string, categoryLabel: string, supplied: string): string {
-  const lead = `${subject}의 의미를 ${categoryLabel} 관점에서 살펴봅니다.`;
+function dreamMetaDescription(subject: string, categoryLabel: string, supplied: string, tailPhrases: string[] = []): string {
+  const focus = tailPhrases.length ? ` ${tailPhrases.join(', ')}의 관점에서 풀이합니다.` : '';
+  const lead = `${subject}의 의미를 ${categoryLabel} 관점에서 살펴봅니다.${focus}`;
   const detail = supplied
     ? `${lead} ${supplied.replace(/\s+/g, ' ').trim()}`
     : `${lead} 전통적 상징과 심리적 해석, 오늘 확인할 점을 함께 정리했습니다.`;
@@ -91,7 +105,7 @@ function dreamPsychologyContext(subject: string): string {
 
 const DREAM_COLUMNS = [
   { href: '/guide/fortune-flow-late-bloom-fortune-9f61d4e0', category: '운명의 흐름', title: '막막한 인생길, 내 사주의 보물 지도를 펼칠 시간', summary: '꿈이 보여주는 방향과 사주가 가리키는 운의 흐름을 함께 읽으면 인생의 다음 챕터가 보입니다.', emoji: '🗺️', thumbBg: '#eef2ff' },
-  { href: '/guide/2026-byongo-year-zodiac-fortune-all', category: '올해의 운세', title: '2026 병오년 띠별 운세 총정리', summary: '올해 내 띠의 전반적인 흐름을 미리 확인하세요. 꿈이 반복된다면 대운의 변화와 연결되어 있을 수 있습니다.', emoji: '🐴', thumbBg: '#fef9c3' },
+  { href: '/yearly-fortune', category: '올해의 운세', title: `${FORTUNE_YEAR_GANJI_TEXT} 신년운세 무료로 보기`, summary: '올해 내 운의 큰 흐름과 월별 운세를 생년월일로 확인하세요. 꿈이 반복된다면 올해의 기운과 연결되어 있을 수 있습니다.', emoji: '🌙', thumbBg: '#fef9c3' },
   { href: '/guide/luck-2026-daeun-change-b0d87c9e', category: '대운 변화', title: '2026년 대운 변화: 당신의 운명이 바뀌는 시기', summary: '사주의 대운이 바뀌는 시기에는 꿈의 패턴도 달라집니다. 내 운명의 전환점이 언제인지 지금 확인해보세요.', emoji: '🔮', thumbBg: '#f0fdf4' },
 ];
 
@@ -133,8 +147,9 @@ export default function DreamDetail() {
   const subject = dreamSubject(rawKeyword);
   const heading = dreamHeading(subject);
   const suppliedMetaDescription = dream?.meta_description || preview?.meta_description || preview?.interpretation || '';
-  const metaTitle = `${heading} | ${categoryLabel}의 의미와 심리 해석 | 무운사주`;
-  const metaDescription = dreamMetaDescription(subject, categoryLabel, suppliedMetaDescription);
+  const firstTail = splitDreamKeyword(rawKeyword).tailPhrases[0];
+  const metaTitle = `${firstTail ? `${heading} - ${firstTail}` : heading} | 무운사주`;
+  const metaDescription = dreamMetaDescription(subject, categoryLabel, suppliedMetaDescription, splitDreamKeyword(rawKeyword).tailPhrases);
   const psychologyContext = dreamPsychologyContext(subject);
   const publishedDate = dream?.published_at || preview?.published_at || '';
   const score = dream?.score || preview?.score || 70;

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { CURRENT_FORTUNE_YEAR, FORTUNE_YEAR_TEXT, FORTUNE_YEAR_GANJI_TEXT } from "@/lib/yearly-fortune-data";
 import { Helmet } from 'react-helmet-async';
 import { useCanonical } from '@/lib/use-canonical';
 import { setHomeOGTags } from '@/lib/og-tags';
@@ -52,12 +53,12 @@ export default function Home() {
   return (
     <div className="min-h-screen overflow-x-hidden antialiased mu-page-bg">
       <Helmet>
-        <title>무료 사주 무운 (MuUn) - 회원가입 없는 100% 무료 사주풀이 및 2026년 운세</title>
-        <meta name="description" content="회원가입 없이, 개인정보 저장 없이, 생년월일만으로 바로 확인하는 100% 무료 사주풀이. 2026년 병오년 신년운세, 토정비결, 궁합, 타로, 꿈해몽까지 모두 무료로 이용하세요." />
-        <meta name="keywords" content="무료사주, 무료운세, 2026년운세, 사주풀이, 무료사주풀이, 신년운세, 병오년운세, 토정비결, 궁합, 만세력, 타로, 꿈해몽, 회원가입없는사주, 무료사주사이트" />
+        <title>{`무료 사주 무운 (MuUn) - 회원가입 없는 100% 무료 사주풀이 및 ${FORTUNE_YEAR_TEXT} 운세`}</title>
+        <meta name="description" content={`회원가입 없이, 개인정보 저장 없이, 생년월일만으로 바로 확인하는 100% 무료 사주풀이. ${FORTUNE_YEAR_GANJI_TEXT} 신년운세, 토정비결, 궁합, 타로, 꿈해몽까지 모두 무료로 이용하세요.`} />
+        <meta name="keywords" content={`무료사주, 무료운세, ${CURRENT_FORTUNE_YEAR.year}년운세, 사주풀이, 무료사주풀이, 신년운세, ${CURRENT_FORTUNE_YEAR.ganjiKorean}년운세, 토정비결, 궁합, 만세력, 타로, 꿈해몽, 회원가입없는사주, 무료사주사이트`} />
         <link rel="canonical" href="https://muunsaju.com/" />
         <meta property="og:title" content="무료 사주 무운 (MuUn) - 회원가입 없는 100% 무료 사주풀이" />
-        <meta property="og:description" content="회원가입 없이, 개인정보 저장 없이, 생년월일만으로 바로 확인하는 100% 무료 사주풀이. 2026년 신년운세, 토정비결, 궁합, 타로까지 모두 무료!" />
+        <meta property="og:description" content={`회원가입 없이, 개인정보 저장 없이, 생년월일만으로 바로 확인하는 100% 무료 사주풀이. ${FORTUNE_YEAR_TEXT} 신년운세, 토정비결, 궁합, 타로까지 모두 무료!`} />
         <meta property="og:image" content="https://muunsaju.com/images/og-image.png" />
         <meta property="og:url" content="https://muunsaju.com/" />
         <meta property="og:type" content="website" />

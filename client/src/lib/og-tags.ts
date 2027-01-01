@@ -1,3 +1,5 @@
+import { FORTUNE_YEAR_TEXT, FORTUNE_YEAR_GANJI_TEXT } from "@/lib/yearly-fortune-data";
+
 /**
  * Open Graph 메타 태그를 동적으로 업데이트하는 유틸리티
  */
@@ -16,8 +18,8 @@ const TAROT_OG_IMAGE = "https://muunsaju.com/images/og-image.png";
 
 export const updateOGTags = (config: OGTagsConfig) => {
   const {
-    title = "무운 (MuUn) - 회원가입 없는 무료 사주 및 2026년 신년 운세",
-    description = "생년월일만으로 확인하는 무료 사주, 2026년 병오년 신년 운세, 토정비결, 궁합 서비스. 30년 경력 역술인의 전문적인 풀이를 만나보세요.",
+    title = `무운 (MuUn) - 회원가입 없는 무료 사주 및 ${FORTUNE_YEAR_TEXT} 신년운세`,
+    description = `생년월일만으로 확인하는 무료 사주, ${FORTUNE_YEAR_GANJI_TEXT} 신년운세, 토정비결, 궁합 서비스. 30년 경력 역술인의 전문적인 풀이를 만나보세요.`,
     image = DEFAULT_OG_IMAGE,
     url = "https://muunsaju.com",
     type = "website",
@@ -67,8 +69,8 @@ const updateMetaTag = (
 // 페이지별 OG 태그 설정 함수들
 export const setHomeOGTags = () => {
   updateOGTags({
-    title: "무운 (MuUn) - 회원가입 없는 무료 사주 및 2026년 신년 운세",
-    description: "생년월일만으로 확인하는 무료 사주, 2026년 병오년 신년 운세, 토정비결, 궁합 서비스. 30년 경력 역술인의 전문적인 풀이를 만나보세요.",
+    title: `무운 (MuUn) - 회원가입 없는 무료 사주 및 ${FORTUNE_YEAR_TEXT} 신년운세`,
+    description: `생년월일만으로 확인하는 무료 사주, ${FORTUNE_YEAR_GANJI_TEXT} 신년운세, 토정비결, 궁합 서비스. 30년 경력 역술인의 전문적인 풀이를 만나보세요.`,
     image: DEFAULT_OG_IMAGE,
     url: "https://muunsaju.com",
   });
@@ -95,7 +97,7 @@ export const setTarotOGTags = () => {
 export const setYearlyFortuneOGTags = () => {
   updateOGTags({
     title: "신년 운세 - 무운",
-    description: "2026년 신년 운세를 확인하세요. 생년월일로 개인 맞춤 신년 운세를 받을 수 있습니다.",
+    description: `${FORTUNE_YEAR_TEXT} 신년운세를 확인하세요. 생년월일로 개인 맞춤 신년운세를 받을 수 있습니다.`,
     image: DEFAULT_OG_IMAGE,
     url: "https://muunsaju.com/yearly-fortune",
   });
