@@ -7,13 +7,22 @@
       "handle": "filesystem"
     },
     {
-      "src": "/dream/.+",
+      "src": "^/dream/.+$",
       "status": 404,
       "dest": "/404.html"
     },
     {
-      "src": "/(.*)",
+      "src": "^/yearly-fortune/[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "dest": "/yearly-fortune-detail"
+    },
+    {
+      "src": "^/(?:dictionary|guide)/[^/]+$",
       "dest": "/index.html"
+    },
+    {
+      "src": "/(.*)",
+      "status": 404,
+      "dest": "/404.html"
     }
   ],
   "headers": [
