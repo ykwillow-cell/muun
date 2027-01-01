@@ -233,14 +233,12 @@ function sortByPublishedDesc(rows) {
 
 export function selectPriorityDreamRows(rows, limit = SEO_LIMITS.dreams) {
   const published = rows.filter((row) => row.published !== false);
-  const latest = sortByPublishedDesc(published).slice(0, limit);
-  const included = new Set(latest.map((row) => row.slug));
+  const prioritySlugs = new Set(PRIORITY_DREAM_SLUGS);
+  // 보존 URL은 한도와 별도로 더합니다. 한도를 함께 쓰면 기존에 발행되던 글이 그만큼 밀려나 404가 됩니다.
+  const latest = sortByPublishedDesc(published.filter((row) => !prioritySlugs.has(row.slug))).slice(0, limit);
   const bySlug = new Map(published.map((row) => [row.slug, row]));
   for (const slug of PRIORITY_DREAM_SLUGS) {
-    if (!included.has(slug) && bySlug.has(slug)) {
-      latest.push(bySlug.get(slug));
-      included.add(slug);
-    }
+    if (bySlug.has(slug)) latest.push(bySlug.get(slug));
   }
   return latest.map(normalizeDreamMeta);
 }
