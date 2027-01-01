@@ -4,27 +4,41 @@ patchedDependencies:
 overrides:
   # 직접 및 전이 의존성의 보안 패치 최소 버전을 강제한다.
   tailwindcss>nanoid: 3.3.17
-  tar: 7.5.22
+  tar: 8.1.5
   "@ts-morph/common>minimatch": 3.1.4
-  brace-expansion: 1.1.18
+  brace-expansion: 1.1.20
   "glob>minimatch": 10.2.6
-  "@vercel/node>undici": 6.28.0
+  "@vercel/node>undici": 6.29.1
   "@vercel/node>esbuild": 0.28.2
   "@esbuild-kit/core-utils>esbuild": 0.25.10
   "@vercel/static-config>ajv": 8.20.0
-  "@vercel/python-analysis>js-yaml": 4.3.1
+  "@vercel/python-analysis>js-yaml": 4.3.3
   "@vercel/python-analysis>minimatch": 10.2.6
-  "@vercel/python-analysis>smol-toml": 1.6.1
+  "@vercel/python-analysis>smol-toml": 1.7.1
+  "@vercel/python-analysis>zod": 4.6.7
   "express>path-to-regexp": 0.1.13
   "recharts>lodash": 4.18.1
   lodash-es: 4.18.1
   "mermaid>lodash-es": 4.18.1
   mermaid: 11.16.1
-  dompurify: 3.4.13
+  dompurify: 3.5.0
   "@babel/core": 7.29.7
-  "express>body-parser": 1.20.6
+  "express>body-parser": 1.20.9
   "express>qs": 6.15.3
   "react-markdown>mdast-util-to-hast": 13.2.1
   "hast-util-raw>mdast-util-to-hast": 13.2.1
   "mermaid>uuid": 11.1.1
-  "@supabase/realtime-js>ws": 8.21.3
+  "@supabase/realtime-js>ws": 8.23.4
+  # 2027-01 보안 점검에서 발견된 고위험 전이 의존성 패치.
+  browserslist: 4.28.7
+  es-toolkit: 1.53.1
+  fast-uri: 3.1.7
+  follow-redirects: 1.16.2
+  js-yaml: 4.3.3
+  parse5: 8.1.1
+  proxy-addr: 2.0.8
+  smol-toml: 1.7.1
+  source-map-js: 1.2.2
+  tinypool: 2.1.2
+  undici: 6.29.1
+  ws: 8.23.4
